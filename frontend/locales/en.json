@@ -512,5 +512,9 @@
   "design.language": "Language",
   "design.heroImage": "/images/hero-roberts-lifestyle.jpg",
   "design.rootsImage": "/images/roots-anna-park.jpg",
-  "design.instagramEyebrow": "FROM THE CIRCLE"
+  "design.instagramEyebrow": "FROM THE CIRCLE",
+  "hero.eyebrow": "YERBATEA × LATVIA",
+  "hero.socialProof": "",
+  "hero.followersLine": "@{username} and {count} others follow us on Instagram",
+  "design.heroImageMobile": ""
 }
