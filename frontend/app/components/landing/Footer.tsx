@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTranslation } from "@/lib/translation-context";
 import type { Locale } from "@/lib/locale";
 import { BrandLockup } from "@/app/components/storefront/brand-lockup";
-import { categoryHref, useCategoryNav, useInstagramUsername } from "@/app/components/storefront/category-nav";
+import { categoryHref, categoryLabel, useCategoryNav, useInstagramUsername } from "@/app/components/storefront/category-nav";
 
 const discoverLinks = [
   { path: "about", labelKey: "design.navRoots" },
@@ -16,7 +16,6 @@ const discoverLinks = [
 const helpLinks = [
   { path: "contact", labelKey: "footer.contact" },
   { path: "shipping-policy", labelKey: "footer.shippingPolicy" },
-  { path: "account/orders", labelKey: "footer.orders" },
 ] as const;
 
 export function Footer({ locale }: { locale: Locale }) {
@@ -47,7 +46,7 @@ export function Footer({ locale }: { locale: Locale }) {
 
   const shopLinks = categories.map((category) => ({
     href: categoryHref(locale, category.slug),
-    label: category.name,
+    label: categoryLabel(category, t),
   }));
   const columns = [
     { title: t("design.footerShop"), links: shopLinks },

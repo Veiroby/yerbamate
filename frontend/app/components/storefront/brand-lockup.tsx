@@ -32,7 +32,8 @@ export function BrandLockup({ href, navBack = false, size = "nav", tone = "fores
           className="h-8 w-8 object-contain mix-blend-multiply lg:h-10 lg:w-10"
         />
       ) : null}
-      <span className={`font-display font-semibold ${type}`}>{label}</span>
+      {size === "nav" ? <span className="sr-only lg:hidden">{label}</span> : null}
+      <span className={`font-display font-semibold ${type} ${size === "nav" ? "hidden lg:inline" : ""}`}>{label}</span>
     </Link>
   );
 }
