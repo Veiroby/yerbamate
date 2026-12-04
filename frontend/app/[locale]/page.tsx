@@ -116,7 +116,6 @@ export default async function HomePage({ params }: Props) {
   const t = createT(translations);
   const cards = products.map((p) => toCard(p, locale, stockBySlug));
   const prefix = `/${locale}`;
-  const rituals = ["design.ritual1", "design.ritual2", "design.ritual3", "design.ritual4"] as const;
   const heroLines = t("hero.heading")
     .split(/\n/)
     .map((line) => line.trim())
@@ -170,14 +169,6 @@ export default async function HomePage({ params }: Props) {
               sizes="(max-width: 1024px) 100vw, 732px"
             />
           </div>
-        </section>
-
-        <section className="bg-sage">
-          <ul className="mx-auto flex w-full max-w-[1440px] flex-col gap-3 px-6 py-6 text-[14px] text-forest lg:flex-row lg:justify-between lg:px-16 lg:py-7 lg:text-[15px]">
-            {rituals.map((key) => (
-              <li key={key}>•&nbsp;&nbsp;{t(key)}</li>
-            ))}
-          </ul>
         </section>
 
         <section id="shop" className="bg-cream">

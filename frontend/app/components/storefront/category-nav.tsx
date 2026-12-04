@@ -42,6 +42,39 @@ export function useInstagramUsername(): string {
 const DEDICATED_CATEGORY_PATHS = new Set(["yerba-mate", "mate-gourds", "accessories", "drinks"]);
 
 export function categoryHref(locale: string, slug: string): string {
+  if (slug === "mate-gourd" || slug.startsWith("mate-gourd-") || slug.startsWith("mate-trauc")) {
+    return `/${locale}/mate-gourds`;
+  }
   if (DEDICATED_CATEGORY_PATHS.has(slug)) return `/${locale}/${slug}`;
   return `/${locale}/products?category=${encodeURIComponent(slug)}`;
 }
+
+/** Bilingual labels. Admin → Languages overrides these keys; otherwise the category's admin name is used. */
+const CATEGORY_LABEL_KEYS: { test: (slug: string) => boolean; key: string }[] = [
+  { test: (slug) => slug === "yerba-mate" || slug.startsWith("yerba-mate-"), key: "products.categoryYerbaMate" },
+  {
+    test: (slug) =>
+      slug === "mate-gourds" ||
+      slug.startsWith("mate-gourds-") ||
+      slug === "mate-gourd" ||
+      slug.startsWith("mate-gourd-") ||
+      slug.startsWith("mate-trauc"),
+    key: "products.categoryMateGourds",
+  },
+  { test: (slug) => slug === "accessories" || slug.startsWith("accessories-"), key: "landing.accessories" },
+  { test: (slug) => slug === "drinks" || slug.startsWith("drinks-"), key: "products.categoryDrinks" },
+  { test: (slug) => slug === "bombilla" || slug.startsWith("bombilla"), key: "landing.bombillas" },
+];
+
+export function categoryLabel(
+  category: StoreCategoryLink,
+  t: (key: string) => string,
+): string {
+  const match = CATEGORY_LABEL_KEYS.find((entry) => entry.test(category.slug));
+  const key = match?.key ?? `category.${category.slug}`;
+  const translated = t(key);
+  if (!translated || translated === key) return category.name;
+  return translated;
+}
+
+export const NAV_CATEGORY_LIMIT = 4;
