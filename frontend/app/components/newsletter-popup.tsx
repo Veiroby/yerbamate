@@ -144,9 +144,11 @@ export function NewsletterPopup() {
                   {t("newsletter.subscribeToNewsletter")}
                 </p>
                 <h2 id="newsletter-popup-title" className="mt-1 text-lg font-bold tracking-tight text-black">
-                  {t("newsletter.popupTitle")}
+                  {settings.popupTitle || t("newsletter.popupTitle")}
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-gray-700">{t("newsletter.popupDescription")}</p>
+                <p className="mt-2 text-sm leading-relaxed text-gray-700">
+                  {settings.popupDescription || t("newsletter.popupDescription")}
+                </p>
                 <p className="mt-3 text-sm font-semibold text-[var(--mobile-cta)]">
                   {t("newsletter.popupDiscountLine", { percent: discountPercent })}
                 </p>

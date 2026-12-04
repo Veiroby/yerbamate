@@ -264,7 +264,7 @@ export default async function ProductsPage({ params, searchParams }: Props) {
   const prefix = `/${locale}`;
 
   return (
-    <div className="min-h-screen bg-white text-gray-900">
+    <div className="min-h-screen bg-cream text-forest">
       <SiteHeader user={user ? { isAdmin: hasAdminAccess(user) } : null} locale={locale} />
       <main className="mx-auto w-full max-w-7xl px-3 py-10 max-lg:max-w-none sm:px-6 sm:py-14 lg:px-8">
         <header className="mb-10 border-b border-gray-200 pb-8">
@@ -316,7 +316,7 @@ export default async function ProductsPage({ params, searchParams }: Props) {
                   ? t("products.showingCount", { count: productCards.length })
                   : t("products.showingCountPlural", { count: productCards.length })}
               </p>
-              <div className="grid grid-cols-2 gap-3 sm:gap-6">
+              <div className="grid grid-cols-1 gap-9 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
                 {productCards.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}

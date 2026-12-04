@@ -1,36 +1,57 @@
 @import "tailwindcss";
 
-/* Palette: Olive Leaf, Black Forest, Cornsilk, Light Caramel, Copper */
+/* RAÍZ visual system, applied to the YerbaTea storefront.
+   Values from the design handoff tokens.json. Square corners, no shadows. */
 :root {
-  /* Reserve space above fixed mobile nav + cart FAB (in-flow spacer; more reliable than padding on iOS). */
-  --mobile-floating-chrome-inset: calc(9.5rem + env(safe-area-inset-bottom, 0px));
-  --olive: #606C38;
-  --black-forest: #283618;
-  --cornsilk: #FEFAE0;
-  --light-caramel: #DDA15E;
-  --copper: #BC6C25;
-  --copper-hover: #a55a1f;
-  --background: #FFFFFF;
-  --foreground: #283618;
-  --accent: #BC6C25;
-  --accent-hover: #a55a1f;
-  --muted: #606C38;
-  /* Mobile app-like UI (Shop-style CTAs); desktop may use brand accent elsewhere */
-  --mobile-cta: #5a31f4;
-  --mobile-cta-hover: #4a28d4;
-  --mobile-sheet-bg: #ffffff;
-  --mobile-nav-pill: rgba(255, 255, 255, 0.92);
-}
+  --cream: #f6f3ea;
+  --forest: #233d32;
+  --terracotta: #ba492e;
+  --terracotta-hover: #a43f26;
+  --sage: #e7e9dd;
+  --muted: #667065;
+  --on-dark: #d6ddcf;
+  --eyebrow-dark: #d7dfb9;
+  --border-outline: #a9b1a2;
+  --border-input: #b9c1b1;
+  --border-divider: #c7cdbf;
+  --border-section: #d7d9cd;
+  --border-dark-link: #aab69d;
+  --border-dark: #586b58;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --mobile-nav-pill: rgba(255, 255, 255, 0.96);
-  }
+  --background: var(--cream);
+  --foreground: var(--forest);
+  --accent: var(--terracotta);
+  --accent-hover: var(--terracotta-hover);
+
+  /* Legacy names kept so older storefront classes pick up the new palette. */
+  --olive: var(--muted);
+  --black-forest: var(--forest);
+  --cornsilk: var(--cream);
+  --light-caramel: #d7dfb9;
+  --copper: var(--terracotta);
+  --copper-hover: var(--terracotta-hover);
+  --mobile-cta: var(--terracotta);
+  --mobile-cta-hover: var(--terracotta-hover);
+  --mobile-sheet-bg: var(--cream);
+  --mobile-nav-pill: var(--cream);
+  --mobile-floating-chrome-inset: 0px;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-cream: var(--cream);
+  --color-forest: var(--forest);
+  --color-terracotta: var(--terracotta);
+  --color-terracotta-hover: var(--terracotta-hover);
+  --color-sage: var(--sage);
+  --color-muted: var(--muted);
+  --color-on-dark: var(--on-dark);
+  --color-eyebrow-dark: var(--eyebrow-dark);
+  --color-border-outline: var(--border-outline);
+  --color-border-input: var(--border-input);
+  --color-border-divider: var(--border-divider);
+  --color-border-section: var(--border-section);
   --color-olive: var(--olive);
   --color-black-forest: var(--black-forest);
   --color-cornsilk: var(--cornsilk);
@@ -38,85 +59,208 @@
   --color-copper: var(--copper);
   --color-mobile-cta: var(--mobile-cta);
   --color-mobile-cta-hover: var(--mobile-cta-hover);
-  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-fraunces), ui-serif, Georgia, serif;
-}
-
-@media (max-width: 1023px) {
-  html {
-    scroll-padding-bottom: var(--mobile-floating-chrome-inset);
-  }
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-cormorant), "Iowan Old Style", Palatino, Georgia, serif;
+  --font-serif: var(--font-cormorant), ui-serif, Georgia, serif;
+  --ease-figma-in-out: cubic-bezier(0.42, 0, 0.58, 1);
+  --ease-figma-out: cubic-bezier(0, 0, 0.58, 1);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  /* Mobile-first: Inter + system stack; lg+ uses brand DM Sans */
-  font-family: var(--font-inter), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-weight: 400;
 }
 
-@media (min-width: 1024px) {
-  body {
-    font-family: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
-  }
+/* Admin keeps its own surface; storefront body colour must not leak through. */
+.admin-root {
+  background: var(--admin-bg, #f1f1f1);
 }
 
-/* Reusable mobile app UI primitives */
-.mobile-cta {
-  background-color: var(--mobile-cta);
-  color: #fff;
-}
-.mobile-cta:hover:not(:disabled) {
-  background-color: var(--mobile-cta-hover);
-}
-.mobile-sheet {
-  background: var(--mobile-sheet-bg);
-  border-radius: 1.5rem 1.5rem 0 0;
-  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.12);
-}
-.mobile-pill {
-  border-radius: 9999px;
+.font-display {
+  font-family: var(--font-display);
 }
 
-/* Button press effect */
-button:active:not(:disabled) {
-  transform: scale(0.98);
-}
-
-/* Smooth transitions for interactive elements */
-button, a {
-  transition-property: color, background-color, border-color, transform, box-shadow;
-  transition-duration: 150ms;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Cart badge bounce animation */
-@keyframes badge-bounce {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.25); }
-}
-
-.animate-badge-bounce {
-  animation: badge-bounce 0.3s ease-in-out;
-}
-
-/* Toast slide-in enhancement */
-[data-sonner-toast] {
-  --normal-bg: var(--cornsilk);
-  --normal-border: var(--olive);
-  --normal-text: var(--foreground);
-}
-
-/* Figma-style section titles: uppercase, tracking-wide, bold */
-.heading-page {
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+.eyebrow {
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-weight: 400;
+  font-size: 11px;
+  line-height: 1.5;
+  letter-spacing: 2px;
   text-transform: uppercase;
-  color: var(--foreground);
 }
-@media (min-width: 640px) {
-  .heading-page {
-    font-size: 1.875rem;
+
+.field {
+  width: 100%;
+  min-height: 52px;
+  border: 1px solid var(--border-input);
+  background: transparent;
+  padding: 14px 15px;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--forest);
+  border-radius: 0;
+}
+.field::placeholder {
+  color: var(--muted);
+}
+.field:focus {
+  outline: none;
+  border-color: var(--forest);
+}
+.field-error {
+  border-color: var(--terracotta);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 1px solid var(--forest);
+  outline-offset: 3px;
+}
+
+.store-link {
+  transition: opacity 150ms var(--ease-figma-out);
+}
+.store-link:hover {
+  opacity: 0.7;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.75rem;
+  background: var(--terracotta);
+  color: var(--cream);
+  padding: 16px 25px;
+  font-size: 14px;
+  line-height: 1.5;
+  border: 0;
+  border-radius: 0;
+  transition: background-color 150ms var(--ease-figma-out);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--terracotta-hover);
+}
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-outline {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--border-outline);
+  background: transparent;
+  color: var(--forest);
+  padding: 12px 18px;
+  font-size: 13px;
+  line-height: 1.5;
+  border-radius: 0;
+  min-height: 48px;
+  transition: background-color 150ms var(--ease-figma-out), border-color 150ms var(--ease-figma-out);
+}
+.btn-outline:hover:not(:disabled) {
+  background: var(--sage);
+  border-color: var(--forest);
+}
+.btn-outline:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.qty-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  width: 124px;
+  border: 1px solid var(--border-divider);
+  padding: 0 16px;
+  color: var(--forest);
+  font-size: 16px;
+  background: transparent;
+}
+.qty-stepper button {
+  min-width: 28px;
+  min-height: 44px;
+  color: var(--forest);
+}
+.qty-stepper button:disabled {
+  opacity: 0.35;
+}
+
+[data-sonner-toast] {
+  --normal-bg: var(--cream);
+  --normal-border: var(--border-divider);
+  --normal-text: var(--forest);
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Desktop page change: 250ms cross-fade. Mobile: 300ms push. */
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: 250ms cubic-bezier(0.42, 0, 0.58, 1) both vt-fade-out;
   }
+  ::view-transition-new(root) {
+    animation: 250ms cubic-bezier(0.42, 0, 0.58, 1) both vt-fade-in;
+  }
+}
+
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: 300ms cubic-bezier(0, 0, 0.58, 1) both vt-push-out-left;
+  }
+  ::view-transition-new(root) {
+    animation: 300ms cubic-bezier(0, 0, 0.58, 1) both vt-push-in-right;
+  }
+  html.nav-back::view-transition-old(root) {
+    animation-name: vt-push-out-right;
+  }
+  html.nav-back::view-transition-new(root) {
+    animation-name: vt-push-in-left;
+  }
+}
+
+@keyframes vt-fade-out { to { opacity: 0 } }
+@keyframes vt-fade-in { from { opacity: 0 } }
+@keyframes vt-push-in-right { from { transform: translateX(100%) } to { transform: none } }
+@keyframes vt-push-out-left { to { transform: translateX(-100%) } }
+@keyframes vt-push-in-left { from { transform: translateX(-100%) } to { transform: none } }
+@keyframes vt-push-out-right { to { transform: translateX(100%) } }
+
+@media (prefers-reduced-motion: reduce) {
+  .store-link,
+  .btn-primary,
+  .btn-outline,
+  .field {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+.gallery-track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.gallery-track::-webkit-scrollbar {
+  display: none;
+}
+.gallery-track > * {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
 }

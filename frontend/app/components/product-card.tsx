@@ -8,6 +8,7 @@ import { useCart } from "@/lib/cart-context";
 import { useTranslation } from "@/lib/translation-context";
 import { ProductWishlistHeart } from "@/app/components/product-wishlist-heart";
 import { productListingImageAlt } from "@/lib/seo-yerba";
+import { formatMoney } from "@/lib/money";
 
 export type ProductCardData = {
   id: string;
@@ -32,9 +33,11 @@ export type ProductCardData = {
 
 type Props = {
   product: ProductCardData;
+  /** Recommendation row uses a slightly shorter photo than the home grid. */
+  image?: "card" | "recommend";
 };
 
-export function ProductCard({ product }: Props) {
+export function ProductCard({ product, image = "card" }: Props) {
   const pathname = usePathname();
   const { t } = useTranslation();
   const localePrefix = pathname?.match(/^\/(lv|en)/)?.[0] ?? "";
@@ -61,149 +64,77 @@ export function ProductCard({ product }: Props) {
     setAddingToCart(false);
   };
 
+  const chip = (product.brand || product.categorySlug || "").replace(/-/g, " ");
+  const blurb = (product.description || product.origin || "").replace(/\s+/g, " ").trim();
+  const aspect = image === "recommend" ? "lg:aspect-[465/350] aspect-square" : "aspect-square lg:aspect-[421/390]";
+  const focalX = (product as { focalX?: number }).focalX;
+  const focalY = (product as { focalY?: number }).focalY;
+  const zoom = (product as { zoom?: number }).zoom;
+
   return (
-    <div
-      className={`group flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm transition duration-200 hover:opacity-95 hover:shadow-md ${
-        soldOut ? "opacity-70" : "hover:-translate-y-0.5"
-      }`}
-    >
-      <Link
-        href={soldOut ? "#" : productHref}
-        className={`block flex-1 min-h-0 ${soldOut ? "pointer-events-none" : "cursor-pointer"}`}
-        aria-label={`View ${product.name}`}
-      >
-        {/* Product image — fills the frame (crop with focal point when set) */}
-        <div className="relative aspect-square w-full overflow-hidden rounded-t-2xl bg-stone-100">
+    <article className={`flex flex-col gap-3.5 ${soldOut ? "opacity-70" : ""}`}>
+      <Link href={soldOut ? "#" : productHref} className={soldOut ? "pointer-events-none" : ""} aria-label={t("product.viewProduct")}>
+        <div className={`relative w-full overflow-hidden bg-sage ${aspect}`}>
           {product.imageUrl ? (
             <Image
               src={product.imageUrl}
               alt={listingAlt}
               fill
-              className="object-cover transition duration-200 group-hover:scale-[1.02]"
-              sizes="(max-width: 1024px) 50vw, 25vw"
+              className="object-cover"
+              sizes="(max-width: 768px) 100vw, 33vw"
               unoptimized
-              style={
-                (product as any).focalX != null &&
-                (product as any).focalY != null
-                  ? {
-                      objectPosition: `${Math.round(
-                        (product as any).focalX * 100,
-                      )}% ${Math.round(
-                        (product as any).focalY * 100,
-                      )}%`,
-                      transform:
-                        typeof (product as any).zoom === "number" &&
-                        (product as any).zoom !== 1
-                          ? `scale(${(product as any).zoom})`
-                          : undefined,
-                    }
-                  : {
-                      transform:
-                        typeof (product as any).zoom === "number" &&
-                        (product as any).zoom !== 1
-                          ? `scale(${(product as any).zoom})`
-                          : undefined,
-                    }
-              }
+              style={{
+                objectPosition:
+                  focalX != null && focalY != null
+                    ? `${Math.round(focalX * 100)}% ${Math.round(focalY * 100)}%`
+                    : "center",
+                transform: typeof zoom === "number" && zoom !== 1 ? `scale(${zoom})` : undefined,
+              }}
             />
           ) : (
-            <div className="flex h-full items-center justify-center text-[#606C38]/50">
-              <span className="text-xs font-medium text-gray-500">{t("product.productImage")}</span>
-            </div>
+            <div className="flex h-full items-center justify-center text-[12px] text-muted">{t("product.productImage")}</div>
           )}
-          {soldOut && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-              <span className="rounded-full bg-black px-4 py-2 text-sm font-semibold uppercase tracking-wide text-white">
-                {t("product.soldOut")}
-              </span>
-            </div>
-          )}
-          {!soldOut && (
+          {chip ? (
+            <span className="absolute left-3 top-3 bg-cream px-[11px] py-1.5 text-[9px] uppercase leading-[1.5] text-forest lg:left-4 lg:top-4">
+              {chip}
+            </span>
+          ) : null}
+          {soldOut ? (
+            <span className="absolute inset-x-0 bottom-0 bg-forest/80 px-3 py-2 text-center text-[12px] text-cream">
+              {t("product.soldOut")}
+            </span>
+          ) : null}
+          {!soldOut ? (
             <ProductWishlistHeart
               productId={product.id}
-              className="absolute top-2 right-2 z-10"
+              className="absolute right-3 top-3 z-10 !h-8 !w-8 !rounded-none !bg-cream/90 !shadow-none"
             />
-          )}
-        </div>
-
-        {/* Left-aligned: title, weight */}
-        <div className="flex flex-1 min-h-0 flex-col px-2 pt-2 pb-1 text-left">
-          <h2 className="line-clamp-2 text-sm font-semibold text-gray-900 transition group-hover:text-black sm:text-base">
-            {product.name}
-          </h2>
-          <p className="mt-1 text-xs text-gray-500">
-            {product.weight ?? "—"}
-          </p>
-          <div className="mt-auto flex items-end justify-between pt-2">
-            <div>
-              <p className="text-base font-semibold text-black">
-                {product.currency} {product.price.toFixed(2)}
-              </p>
-              {Number(product.bottleDeposit) > 0 && (
-                <p className="text-[11px] leading-tight text-gray-500">
-                  + {product.currency} {Number(product.bottleDeposit).toFixed(2)} {t("product.bottleDeposit")}
-                </p>
-              )}
-            </div>
-            <div className="flex items-center gap-1 text-[10px] font-semibold sm:text-xs">
-              {stockStatus === "sold_out" ? (
-                <span className="text-gray-500">{t("product.soldOut")}</span>
-              ) : stockStatus === "in_stock" ? (
-                <span className="text-emerald-600">
-                  {t("product.inStock")}
-                </span>
-              ) : (
-                <span className="flex items-center gap-1 text-black">
-                  {/* Simple shipping icon */}
-                  <svg
-                    className="h-3.5 w-3.5"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M3 7h11v8H3V7zm11 3h3.5L21 12.5V15h-4"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <circle cx="7.5" cy="16.5" r="1.5" fill="currentColor" />
-                    <circle cx="16.5" cy="16.5" r="1.5" fill="currentColor" />
-                  </svg>
-                  <span>
-                    {locale === "lv" ? "5–7 dienas" : t("product.preOrder")}
-                  </span>
-                </span>
-              )}
-            </div>
-          </div>
+          ) : null}
         </div>
       </Link>
 
-      {/* Add to cart button */}
-      {!soldOut && (
-        <div className="mt-2 px-2 pb-2">
-          <button
-            type="button"
-            onClick={handleAddToCart}
-            disabled={addingToCart || isLoading}
-            className="w-full rounded-full bg-[var(--mobile-cta)] py-2 text-sm font-semibold text-white transition hover:bg-[var(--mobile-cta-hover)] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {addingToCart ? (
-              <span className="flex items-center justify-center gap-2">
-                <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                </svg>
-                {t("cart.adding")}
-              </span>
-            ) : (
-              t("product.addToCart")
-            )}
-          </button>
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center gap-2.5">
+          <Link href={productHref} className="store-link min-w-0 flex-1">
+            <h2 className="font-display text-[28px] font-medium leading-[1.1] text-forest lg:text-[29px]">{product.name}</h2>
+          </Link>
+          <p className="shrink-0 text-[16px] leading-[1.5] text-forest">{formatMoney(product.price, product.currency)}</p>
         </div>
-      )}
-    </div>
+        {blurb ? <p className="line-clamp-2 text-[13px] leading-[1.5] text-forest lg:text-[13px]">{blurb}</p> : null}
+        <p className="text-[11px] leading-[1.5] text-muted lg:text-[11px]">
+          {product.weight || (stockStatus === "in_stock" ? t("product.inStock") : stockStatus === "sold_out" ? t("product.soldOut") : t("product.getIn57Days"))}
+          {Number(product.bottleDeposit) > 0
+            ? ` · + ${formatMoney(Number(product.bottleDeposit), product.currency)} ${t("product.bottleDeposit")}`
+            : ""}
+        </p>
+      </div>
+
+      {!soldOut ? (
+        <button type="button" onClick={handleAddToCart} disabled={addingToCart || isLoading} className="btn-outline text-[14px] lg:text-[13px]">
+          <span>{addingToCart ? t("cart.adding") : t("design.addToBag")}</span>
+          <span className="text-[20px] leading-none" aria-hidden>+</span>
+        </button>
+      ) : null}
+    </article>
   );
 }

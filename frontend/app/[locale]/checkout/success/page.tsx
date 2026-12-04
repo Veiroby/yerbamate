@@ -70,7 +70,7 @@ export default async function CheckoutSuccessPage({ params, searchParams }: Prop
   const prefix = `/${locale}`;
 
   return (
-    <div className="min-h-screen bg-white text-[#283618]">
+    <div className="min-h-screen bg-cream text-forest">
       <CheckoutSuccessConfirmation
         title={t("checkout.successModalTitle")}
         message={message}

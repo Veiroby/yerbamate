@@ -40,7 +40,7 @@ export default async function BlogListPage({ params }: Props) {
   const prefix = `/${locale}`;
 
   return (
-    <div className="min-h-screen bg-[#f5f5f7] text-[#1a1a1a] lg:bg-white">
+    <div className="min-h-screen bg-cream text-forest">
       <SiteHeader user={user ? { isAdmin: hasAdminAccess(user) } : null} locale={activeLocale} />
       <main className="mx-auto w-full max-w-6xl px-3 py-5 sm:px-4 sm:py-8 lg:px-6 lg:py-10">
         <header className="mb-6">

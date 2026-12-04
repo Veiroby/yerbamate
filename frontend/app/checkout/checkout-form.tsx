@@ -352,27 +352,21 @@ export function CheckoutForm({
   };
 
   const inputClassName = (fieldName: string) =>
-    `w-full rounded-xl border px-3 py-2.5 text-sm ${
-      errors[fieldName]
-        ? "border-red-500 bg-red-50 focus:border-red-500 focus:ring-1 focus:ring-red-500"
-        : "border-gray-200 focus:border-black focus:outline-none focus:ring-1 focus:ring-black/20"
-    }`;
+    `field ${errors[fieldName] ? "field-error" : ""}`;
 
-  const panelBtn =
-    "flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left lg:hidden";
-  const panelBody = (open: boolean) =>
-    `${!open ? "max-lg:hidden" : ""} max-lg:border-t max-lg:border-gray-100 max-lg:px-4 max-lg:pb-4 lg:block`;
+  const panelBtn = "hidden";
+  const panelBody = (_open: boolean) => "block";
 
   const paymentRow = (active: boolean) =>
-    `flex w-full min-w-0 max-w-full cursor-pointer items-center gap-3 rounded-2xl border px-3 py-3 transition ${
-      active ? "border-[var(--mobile-cta)] bg-[var(--mobile-cta)]/5" : "border-gray-200 hover:border-gray-300"
+    `flex w-full min-w-0 max-w-full cursor-pointer items-center gap-3 border px-4 py-[15px] transition ${
+      active ? "border-forest bg-sage" : "border-border-input bg-transparent hover:border-forest"
     }`;
 
   return (
     <form
       ref={formRef}
       method="post"
-      className="space-y-4 rounded-3xl border border-gray-100 bg-white p-4 shadow-sm sm:p-6 lg:rounded-2xl lg:border-0"
+      className="flex flex-col gap-10"
       onSubmit={(e) => e.preventDefault()}
     >
       {discountCode && (
@@ -416,11 +410,12 @@ export function CheckoutForm({
         <div className={panelBody(deliveryOpen)}>
           <div className="space-y-4 pt-2 lg:pt-0">
             <section className="space-y-4">
-              <h2 className="hidden text-lg font-bold text-black lg:block">
-                {isLv ? "Kontaktinformācija" : "Contact"}
+              <h2 className="flex items-center gap-4 font-display text-[36px] font-medium leading-[1.15] text-forest">
+                <span className="text-[12px] text-muted">01</span>
+                {isLv ? "Kontakti" : "Contact"}
               </h2>
               <div className="space-y-2">
-                <label className="block text-xs font-medium text-gray-600">
+                <label className="block text-[12px] leading-[1.55] text-forest">
                   {isLv ? "E-pasts" : "Email"}
                 </label>
                 <input type="email" name="email" required className={inputClassName("email")} />
@@ -429,7 +424,7 @@ export function CheckoutForm({
                 )}
               </div>
               <div className="space-y-2">
-                <label className="block text-xs font-medium text-gray-600">
+                <label className="block text-[12px] leading-[1.55] text-forest">
                   {isLv ? "Pilns vārds" : "Full name"}
                 </label>
                 <input type="text" name="name" required className={inputClassName("name")} />
@@ -438,7 +433,7 @@ export function CheckoutForm({
                 )}
               </div>
               <div className="space-y-2">
-                <label className="block text-xs font-medium text-gray-600">
+                <label className="block text-[12px] leading-[1.55] text-forest">
                   {isLv ? "Tālruņa numurs" : "Phone number"}
                 </label>
                 <input
@@ -494,6 +489,10 @@ export function CheckoutForm({
         </button>
         <div className={panelBody(methodOpen)}>
           <div className="pt-2 lg:pt-0">
+            <h2 className="mb-5 flex items-center gap-4 font-display text-[36px] font-medium leading-[1.15] text-forest">
+              <span className="text-[12px] text-muted">02</span>
+              {isLv ? "Piegāde" : "Delivery"}
+            </h2>
             <ShippingMethodSelector
               country={shipCountry}
               currency={currency}
@@ -508,10 +507,13 @@ export function CheckoutForm({
         </div>
       </div>
 
-      <section className="space-y-3 max-lg:rounded-none max-lg:border-0 max-lg:p-0 max-lg:pt-3 max-lg:shadow-none rounded-2xl border border-gray-200 p-4 lg:border-0 lg:p-0">
+      <section className="flex flex-col gap-5">
         <div>
-          <h2 className="text-xl font-bold text-black">{t("mobile.payment")}</h2>
-          <p className="mt-1 text-xs text-gray-500">{t("mobile.paymentSecure")}</p>
+          <h2 className="flex items-center gap-4 font-display text-[36px] font-medium leading-[1.15] text-forest">
+            <span className="text-[12px] text-muted">03</span>
+            {t("mobile.payment")}
+          </h2>
+          <p className="mt-2 text-[12px] text-muted">{t("mobile.paymentSecure")}</p>
         </div>
 
         <div className="space-y-2">
@@ -638,7 +640,7 @@ export function CheckoutForm({
             type="checkbox"
             checked={termsAccepted}
             onChange={(e) => setTermsAccepted(e.target.checked)}
-            className="mt-1 h-4 w-4 rounded border-gray-300 text-[var(--mobile-cta)] focus:ring-[var(--mobile-cta)]"
+            className="mt-1 h-5 w-5 border-forest text-forest focus:ring-forest"
           />
           <label
             htmlFor="checkout-accept-terms"
@@ -699,7 +701,7 @@ export function CheckoutForm({
           type="button"
           onClick={handlePay}
           disabled={isSubmitting}
-          className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--mobile-cta)] px-4 py-4 text-base font-semibold text-white transition hover:bg-[var(--mobile-cta-hover)] disabled:cursor-not-allowed disabled:opacity-50 lg:bg-black lg:hover:bg-gray-800"
+          className="btn-primary min-h-14 w-full justify-between px-5 text-[15px] disabled:cursor-not-allowed"
         >
           {isSubmitting ? (
             isLv ? "Apstrādā…" : "Processing…"

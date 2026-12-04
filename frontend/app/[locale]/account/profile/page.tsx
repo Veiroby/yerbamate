@@ -154,7 +154,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
       </header>
 
       <section className="space-y-3">
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-9 md:grid-cols-2 md:gap-6">
           {quickLinks.map((l) => (
             <Link
               key={l.href}

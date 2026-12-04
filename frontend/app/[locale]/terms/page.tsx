@@ -67,7 +67,7 @@ export default async function TermsPage({ params }: Props) {
   );
 
   return (
-    <div className="min-h-screen bg-white text-black">
+    <div className="min-h-screen bg-cream text-forest">
       <SiteHeader user={user ? { isAdmin: hasAdminAccess(user) } : null} locale={locale} />
       <PolicyLayout
         locale={locale as Locale}

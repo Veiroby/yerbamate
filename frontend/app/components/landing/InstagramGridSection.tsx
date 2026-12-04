@@ -1,5 +1,6 @@
 import { promises as fs } from "node:fs";
 import { fetchInstagramMedia, getInstagramUsername, type InstagramMediaItem } from "@/lib/instagram";
+import { createT, getTranslations, isValidLocale, type Locale } from "@/lib/i18n";
 import { InstagramMediaGrid } from "./InstagramMediaGrid";
 
 type Props = {
@@ -53,21 +54,28 @@ export async function InstagramGridSection({
 
   if (!media.length) return null;
 
-  return (
-    <section className="mx-auto w-full max-w-6xl py-8 sm:px-6 lg:px-8">
-      <div className="mb-4 flex items-end justify-between gap-3 px-3 sm:px-0">
-        <h2 className="text-lg font-bold text-black sm:text-xl">{title}</h2>
-        <a
-          href={`https://www.instagram.com/${encodeURIComponent(username)}/`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-sm font-semibold text-[var(--mobile-cta)] hover:opacity-90"
-        >
-          {locale === "en" ? "Follow" : "Seko"} @{username}
-        </a>
-      </div>
+  const localeKey: Locale = isValidLocale(locale) ? locale : "lv";
+  const t = createT(await getTranslations(localeKey));
 
-      <InstagramMediaGrid media={media} username={username} />
+  return (
+    <section className="bg-cream" aria-label={title}>
+      <div className="mx-auto w-full max-w-[1440px] px-6 py-12 lg:px-16 lg:py-[85px]">
+        <div className="mb-8 flex flex-col gap-5 lg:mb-10 lg:flex-row lg:items-end lg:justify-between">
+          <div className="flex flex-col gap-2.5">
+            <p className="eyebrow text-forest">{t("design.instagramEyebrow")}</p>
+            <h2 className="font-display text-[42px] font-medium leading-[1.05] text-forest lg:text-[58px]">{title}</h2>
+          </div>
+          <a
+            href={`https://www.instagram.com/${encodeURIComponent(username)}/`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="store-link text-[14px] text-forest"
+          >
+            {locale === "en" ? "Follow" : "Seko"} @{username}  ↗
+          </a>
+        </div>
+        <InstagramMediaGrid media={media} username={username} />
+      </div>
     </section>
   );
 }

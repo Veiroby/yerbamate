@@ -133,48 +133,25 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
   const makseEnabled = process.env.MAKSEKESKUS_ENABLED === "true";
 
   return (
-    <div className="min-h-dvh bg-gray-50 text-[#1a1a1a] lg:min-h-screen lg:bg-white">
+    <div className="min-h-screen bg-cream text-forest">
       <SiteHeader user={user ? { isAdmin: hasAdminAccess(user) } : null} locale={locale} />
-      <main className="mx-auto w-full min-w-0 max-w-6xl overflow-x-hidden px-3 py-6 max-lg:max-w-none sm:px-4 sm:py-8 lg:overflow-x-visible lg:px-6 lg:pb-8">
-        <nav className="mb-4 text-sm text-gray-500" aria-label="Breadcrumb">
-          <ol className="flex items-center gap-1.5">
-            <li>
-              <Link href={prefix} className="transition hover:text-gray-900">
-                {t("common.home")}
-              </Link>
-            </li>
-            <li aria-hidden>/</li>
-            <li>
-              <Link href={`${prefix}/cart`} className="transition hover:text-gray-900">
-                {t("nav.cart")}
-              </Link>
-            </li>
-            <li aria-hidden>/</li>
-            <li className="font-medium text-gray-900" aria-current="page">
-              {t("checkout.checkout")}
-            </li>
-          </ol>
+      <div className="mx-auto w-full max-w-[1440px] px-6 py-7 lg:px-16 lg:py-[42px]">
+        <nav className="text-[12px] text-muted" aria-label="Breadcrumb">
+          <Link href={`${prefix}/cart`} data-nav="back" className="store-link">{t("nav.cart")}</Link>
+          <span>{"  /  "}</span>
+          <span>{t("checkout.checkout")}</span>
+          <span>{"  /  "}</span>
+          <span>{t("design.review")}</span>
         </nav>
-
-        <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-bold uppercase tracking-tight text-black sm:text-3xl">
-              {t("checkout.checkout")}
-            </h1>
-            <p className="mt-1 text-sm text-gray-500">
-              {t("checkout.guestCheckout")}
-            </p>
-          </div>
-          <Link
-            href={`${prefix}/cart`}
-            className="text-sm font-medium uppercase tracking-wide text-gray-600 transition hover:text-black"
-          >
-            {t("checkout.backToCart")}
-          </Link>
-        </header>
+        <h1 className="mt-3 font-display text-[50px] font-medium leading-[1.15] text-forest lg:text-[72px]">
+          {t("checkout.checkout")}
+        </h1>
+        <p className="mt-3 text-[15px] text-muted lg:text-[16px]">{t("design.checkoutSubtitle")}</p>
+      </div>
+      <main className="mx-auto w-full min-w-0 max-w-[1440px] px-6 pb-10 lg:px-16 lg:pb-16">
 
         {items.length === 0 ? (
-          <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm">
+          <div className="border border-border-divider px-6 py-12 text-center">
             <p className="text-sm text-gray-600">
               {t("checkout.cartEmpty")}{" "}
               <Link href={`${prefix}/products`} className="font-medium text-black underline hover:no-underline">
@@ -184,7 +161,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
             </p>
           </div>
         ) : (
-          <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-20">
             <div className="min-w-0">
             <CheckoutForm
               currency={currency}
@@ -200,9 +177,12 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
             />
             </div>
 
-            <div className="min-w-0 lg:sticky lg:top-6 lg:self-start">
-              <section className="mobile-sheet w-full min-w-0 max-w-full space-y-5 rounded-3xl border border-black/5 bg-white p-5 shadow-sm sm:p-6 lg:rounded-2xl">
-                <h2 className="text-lg font-bold text-black">{t("mobile.reviewAndPay")}</h2>
+            <div className="min-w-0">
+              <section className="flex w-full min-w-0 flex-col gap-6 bg-sage p-[22px] lg:p-[30px]">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2 className="font-display text-[34px] font-medium leading-[1.15] text-forest lg:text-[38px]">{t("design.yourOrder")}</h2>
+                  <p className="text-[12px] text-muted">{items.length === 1 ? t("design.itemOne", { count: items.length }) : t("design.items", { count: items.length })}</p>
+                </div>
                 <div className="max-h-[260px] space-y-3 overflow-y-auto pr-1">
                   {items.map((item) => (
                     <div
@@ -210,7 +190,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
                       className="flex items-center justify-between gap-3"
                     >
                       <div className="flex flex-1 items-center gap-3 min-w-0">
-                        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-gray-100 aspect-square">
+                        <div className="relative h-[88px] w-[72px] shrink-0 overflow-hidden bg-cream lg:h-[106px] lg:w-[88px]">
                           {item.product?.images?.[0] ? (
                             <Image
                               src={item.product.images[0].url}
@@ -222,7 +202,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
                           ) : null}
                         </div>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-black">
+                          <p className="font-display text-[24px] font-medium leading-[1.15] text-forest lg:text-[26px]">
                             {item.product?.name ?? t("common.product")}
                           </p>
                           <p className="text-xs text-gray-500">
@@ -236,7 +216,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
                     </div>
                   ))}
                 </div>
-                <dl className="space-y-3 text-sm">
+                <dl className="space-y-4 text-[14px] text-forest">
                   <div className="flex justify-between">
                     <dt className="text-gray-500">{t("cart.subtotal")}</dt>
                     <dd className="font-medium text-black">
@@ -263,9 +243,9 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
                       {currency} {(shipping.amount ?? 0).toFixed(2)}
                     </dd>
                   </div>
-                  <div className="flex justify-between border-t border-gray-100 pt-3">
-                    <dt className="font-bold text-black">{t("checkout.estimatedTotal")}</dt>
-                    <dd className="font-bold text-black">
+                  <div className="flex justify-between border-t border-border-input pt-5 text-[20px]">
+                    <dt>{t("checkout.estimatedTotal")}</dt>
+                    <dd>
                       {currency} {estimatedTotal.toFixed(2)}
                     </dd>
                   </div>
