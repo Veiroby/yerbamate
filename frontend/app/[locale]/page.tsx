@@ -7,16 +7,23 @@ import { Footer } from "@/app/components/landing/Footer";
 import { InstagramGridSection } from "@/app/components/landing/InstagramGridSection";
 import { ProductCard, type ProductCardData } from "@/app/components/product-card";
 import { BrewingGuide } from "@/app/components/storefront/brewing-guide";
-import { NewsletterSignup } from "@/app/components/newsletter-signup";
+import { NewsletterBand } from "@/app/components/storefront/newsletter-band";
+import { getInstagramUsername } from "@/lib/instagram";
 import { HashScroll, SectionLink } from "@/app/components/storefront/hash-scroll";
 import type { Metadata } from "next";
 import type { Locale } from "@/lib/i18n";
 import { getTranslations, createT, isValidLocale } from "@/lib/i18n";
 import { productListingImageAlt } from "@/lib/seo-yerba";
-import { getHomeYerbaMateProducts, type HomeCarouselProduct } from "@/lib/home-carousel-products";
+import { getHomeEssentialsProducts, type HomeCarouselProduct } from "@/lib/home-carousel-products";
 import { getInventoryStockBySlug, storefrontOnHand } from "@/lib/shelf-stock";
 
 export const dynamic = "force-dynamic";
+
+function mediaSrc(value: string, fallback: string): string {
+  const trimmed = value.trim();
+  if (trimmed.startsWith("/") || trimmed.startsWith("https://") || trimmed.startsWith("http://")) return trimmed;
+  return fallback;
+}
 
 function productQuantityLeft(p: HomeCarouselProduct, stockBySlug: Map<string, number>): number {
   const local = p.variants.reduce(
@@ -103,13 +110,23 @@ export default async function HomePage({ params }: Props) {
   const [user, translations, products, stockBySlug] = await Promise.all([
     getCurrentUser(),
     getTranslations(locale),
-    getHomeYerbaMateProducts(3),
+    getHomeEssentialsProducts(4),
     getInventoryStockBySlug(),
   ]);
   const t = createT(translations);
   const cards = products.map((p) => toCard(p, locale, stockBySlug));
   const prefix = `/${locale}`;
   const rituals = ["design.ritual1", "design.ritual2", "design.ritual3", "design.ritual4"] as const;
+  const heroLines = t("hero.heading")
+    .split(/\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const rootLines = `${t("design.rootsLine1")}\n${t("design.rootsLine2")}`
+    .split(/\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const heroImage = mediaSrc(t("design.heroImage"), "/bannerym.jpg");
+  const rootsImage = mediaSrc(t("design.rootsImage"), "/images/infused-joy-hero.jpg");
 
   return (
     <div className="min-h-screen bg-cream text-forest">
@@ -121,16 +138,17 @@ export default async function HomePage({ params }: Props) {
           <div className="flex flex-col gap-[23px] px-6 py-9 lg:w-[708px] lg:shrink-0 lg:gap-[26px] lg:pb-[42px] lg:pl-16 lg:pr-[50px] lg:pt-[74px]">
             <p className="eyebrow text-forest">{t("design.heroEyebrow")}</p>
             <h1 className="font-display text-[61px] font-medium leading-[0.97] tracking-[-1.6px] text-forest lg:text-[94px] lg:tracking-[-3px]">
-              {t("design.heroLine1")}
-              <br />
-              {t("design.heroLine2")}
-              <br />
-              {t("design.heroLine3")}
+              {heroLines.map((line, index) => (
+                <span key={line}>
+                  {index > 0 ? <br /> : null}
+                  {line}
+                </span>
+              ))}
             </h1>
-            <p className="max-w-[390px] text-[16px] leading-[1.5] text-muted">{t("design.heroBody")}</p>
+            <p className="max-w-[390px] text-[16px] leading-[1.5] text-muted">{t("hero.subheading")}</p>
             <div className="flex flex-col items-center gap-3 lg:flex-row lg:items-center lg:gap-[25px]">
               <Link href={`${prefix}/products`} className="btn-primary w-full justify-between lg:w-auto">
-                <span>{t("design.heroCta")}</span>
+                <span>{t("hero.shopNow")}</span>
                 <span className="text-[20px]" aria-hidden>↗</span>
               </Link>
               <SectionLink id="brewing" className="store-link py-2 text-center text-[14px] text-forest lg:text-[13px]">
@@ -143,10 +161,11 @@ export default async function HomePage({ params }: Props) {
           </div>
           <div className="relative h-[384px] w-full lg:h-auto lg:min-h-[720px] lg:w-auto lg:flex-1">
             <Image
-              src="/bannerym.jpg"
+              src={heroImage}
               alt={t("hero.imageAlt")}
               fill
               priority
+              unoptimized
               className="object-cover"
               sizes="(max-width: 1024px) 100vw, 732px"
             />
@@ -184,12 +203,13 @@ export default async function HomePage({ params }: Props) {
           </div>
         </section>
 
-        <section id="roots" className="lg:flex lg:h-[640px]">
-          <div className="relative h-[350px] lg:h-auto lg:w-1/2">
+        <section id="roots" className="lg:flex lg:min-h-[640px]">
+          <div className="relative h-[350px] lg:h-auto lg:min-h-[640px] lg:w-1/2">
             <Image
-              src="/images/infused-joy-hero.jpg"
+              src={rootsImage}
               alt={t("design.rootsLine1")}
               fill
+              unoptimized
               className="object-cover"
               sizes="(max-width: 1024px) 100vw, 720px"
             />
@@ -197,12 +217,14 @@ export default async function HomePage({ params }: Props) {
           <div className="flex flex-col gap-6 bg-forest px-6 py-11 text-cream lg:w-1/2 lg:justify-center lg:gap-[27px] lg:px-[76px] lg:py-[60px]">
             <p className="text-[11px] leading-[1.6] tracking-[2px] text-eyebrow-dark uppercase">{t("design.rootsEyebrow")}</p>
             <h2 className="font-display text-[42px] font-medium leading-[1.03] text-cream lg:text-[64px]">
-              {t("design.rootsLine1")}
-              <br />
-              {t("design.rootsLine2")}
+              {rootLines.map((line, index) => (
+                <span key={line}>
+                  {index > 0 ? <br /> : null}
+                  {line}
+                </span>
+              ))}
             </h2>
-            <p className="text-[16px] leading-[1.6] text-on-dark">{t("design.rootsP1")}</p>
-            <p className="text-[16px] leading-[1.6] text-on-dark">{t("design.rootsP2")}</p>
+            <p className="whitespace-pre-line text-[16px] leading-[1.6] text-on-dark">{t("about.intro")}</p>
             <Link
               href={`${prefix}/about`}
               className="store-link inline-flex items-center justify-between gap-[30px] border-b border-[#aab69d] py-2.5 text-[14px] text-cream lg:justify-start"
@@ -215,18 +237,9 @@ export default async function HomePage({ params }: Props) {
 
         <BrewingGuide locale={locale} />
 
-        <InstagramGridSection username="yerbatealatvia" title="Instagram" locale={locale} />
+        <InstagramGridSection username={getInstagramUsername()} title="Instagram" locale={locale} />
 
-        <section className="bg-terracotta text-cream">
-          <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-6 py-11 lg:flex-row lg:items-center lg:gap-[90px] lg:px-16 lg:py-[62px]">
-            <div className="flex flex-1 flex-col gap-4">
-              <p className="text-[10px] leading-[1.5] tracking-[2px] uppercase">{t("design.newsEyebrow")}</p>
-              <h2 className="font-display text-[40px] font-medium leading-[1.05] lg:text-[51px]">{t("design.newsTitle")}</h2>
-              <p className="text-[14px] leading-[1.55]">{t("design.newsBody")}</p>
-            </div>
-            <NewsletterSignup variant="band" />
-          </div>
-        </section>
+        <NewsletterBand locale={locale} />
       </main>
 
       <Footer locale={locale} />

@@ -212,3 +212,38 @@ export async function getHomeYerbaMateProducts(
 
   return sortHomeProducts(dedupeProducts([...newest, ...rest]), stockBySlug).slice(0, limit);
 }
+
+/**
+ * Homepage essentials grid.
+ * Admin → Main page: featured promo products, then the top-selling collection,
+ * then the new-arrivals collection. If none are set, yerba bestsellers.
+ */
+export async function getHomeEssentialsProducts(limit = 4): Promise<HomeCarouselProduct[]> {
+  const settings = await prisma.siteSettings.findUnique({ where: { id: "default" } });
+  const promoIds = (settings?.homePromoProductIds ?? []).filter(Boolean);
+
+  if (promoIds.length > 0) {
+    const rows = await prisma.product.findMany({
+      where: { id: { in: promoIds }, ...STORE_VISIBLE },
+      include: CAROUSEL_INCLUDE,
+    });
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return promoIds.flatMap((id) => {
+      const product = byId.get(id);
+      return product ? [product] : [];
+    }).slice(0, limit);
+  }
+
+  const collectionId = settings?.homeTopSellingCollectionId || settings?.homeNewArrivalsCollectionId || null;
+  if (collectionId) {
+    const links = await prisma.productInCollection.findMany({
+      where: { collectionId, product: STORE_VISIBLE },
+      orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+      take: limit,
+      include: { product: { include: CAROUSEL_INCLUDE } },
+    });
+    return links.map((link) => link.product);
+  }
+
+  return getHomeYerbaMateProducts(Math.min(3, limit));
+}

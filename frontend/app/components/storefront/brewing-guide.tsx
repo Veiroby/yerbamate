@@ -11,9 +11,9 @@ type Props = {
 export function BrewingGuide({ locale, tone = "cream" }: Props) {
   const { t } = useTranslation();
   const steps = [
-    { n: "01", title: t("design.brew1Title"), body: t("design.brew1Body") },
-    { n: "02", title: t("design.brew2Title"), body: t("design.brew2Body") },
-    { n: "03", title: t("design.brew3Title"), body: t("design.brew3Body") },
+    { n: "01", title: t("design.brew1Title"), body: t("mateGuide.step1") },
+    { n: "02", title: t("design.brew2Title"), body: t("mateGuide.step3") },
+    { n: "03", title: t("design.brew3Title"), body: t("mateGuide.step6") },
   ];
 
   return (

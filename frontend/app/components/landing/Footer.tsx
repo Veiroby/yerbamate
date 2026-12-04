@@ -5,13 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTranslation } from "@/lib/translation-context";
 import type { Locale } from "@/lib/locale";
 import { BrandLockup } from "@/app/components/storefront/brand-lockup";
-
-const shopLinks = [
-  { path: "yerba-mate", labelKey: "landing.yerbaMate" },
-  { path: "mate-gourds", labelKey: "landing.mateGourds" },
-  { path: "accessories", labelKey: "landing.accessories" },
-  { path: "drinks", labelKey: "landing.drinks" },
-] as const;
+import { categoryHref, useCategoryNav, useInstagramUsername } from "@/app/components/storefront/category-nav";
 
 const discoverLinks = [
   { path: "about", labelKey: "design.navRoots" },
@@ -27,6 +21,8 @@ const helpLinks = [
 
 export function Footer({ locale }: { locale: Locale }) {
   const { t } = useTranslation();
+  const categories = useCategoryNav();
+  const instagramUsername = useInstagramUsername();
   const pathname = usePathname();
   const year = new Date().getFullYear();
   const prefix = `/${locale}`;
@@ -49,11 +45,31 @@ export function Footer({ locale }: { locale: Locale }) {
     );
   }
 
+  const shopLinks = categories.map((category) => ({
+    href: categoryHref(locale, category.slug),
+    label: category.name,
+  }));
   const columns = [
     { title: t("design.footerShop"), links: shopLinks },
-    { title: t("design.footerDiscover"), links: discoverLinks },
-    { title: t("design.footerHelp"), links: helpLinks },
+    {
+      title: t("design.footerDiscover"),
+      links: discoverLinks.map((link) => ({
+        href: "hash" in link && link.hash ? `${prefix}${link.path}` : `${prefix}/${link.path}`,
+        label: t(link.labelKey),
+      })),
+    },
+    {
+      title: t("design.footerHelp"),
+      links: helpLinks.map((link) => ({
+        href: `${prefix}/${link.path}`,
+        label: t(link.labelKey),
+      })),
+    },
   ];
+  const tagline = t("footer.tagline")
+    .split(/\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
 
   return (
     <footer className="bg-forest text-cream">
@@ -62,9 +78,12 @@ export function Footer({ locale }: { locale: Locale }) {
           <div className="flex flex-1 flex-col gap-4">
             <BrandLockup href={prefix} size="footer" tone="cream" label={t("footer.brandName")} />
             <p className="max-w-xs text-[16px] leading-[1.5] text-on-dark">
-              {t("design.footerSoul1")}
-              <br />
-              {t("design.footerSoul2")}
+              {tagline.map((line, index) => (
+                <span key={line}>
+                  {index > 0 ? <br /> : null}
+                  {line}
+                </span>
+              ))}
             </p>
           </div>
           <div className="flex flex-wrap gap-x-7 gap-y-6 lg:flex-nowrap lg:gap-20">
@@ -74,16 +93,13 @@ export function Footer({ locale }: { locale: Locale }) {
                   {column.title}
                 </h2>
                 <ul className="mt-[15px] flex flex-col gap-4">
-                  {column.links.map((link) => {
-                    const href = "hash" in link && link.hash ? `${prefix}${link.path}` : `${prefix}/${link.path}`;
-                    return (
-                      <li key={link.path}>
-                        <Link href={href} className="store-link text-[14px] leading-[1.5] text-cream lg:text-[13px]">
-                          {t(link.labelKey)}
-                        </Link>
-                      </li>
-                    );
-                  })}
+                  {column.links.map((link) => (
+                    <li key={link.href}>
+                      <Link href={link.href} className="store-link text-[14px] leading-[1.5] text-cream lg:text-[13px]">
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
                 </ul>
               </div>
             ))}
@@ -95,7 +111,7 @@ export function Footer({ locale }: { locale: Locale }) {
           <nav className="flex flex-wrap gap-6 text-[12px] text-cream">
             <Link href={`${prefix}/privacy`} className="store-link">{t("footer.privacy")}</Link>
             <Link href={`${prefix}/terms`} className="store-link">{t("footer.termsOfService")}</Link>
-            <a href="https://www.instagram.com/yerbatealatvia/" target="_blank" rel="noopener noreferrer" className="store-link">
+            <a href={`https://www.instagram.com/${encodeURIComponent(instagramUsername)}/`} target="_blank" rel="noopener noreferrer" className="store-link">
               {t("design.instagram")} ↗
             </a>
             <Link href={switchLocalePath} className="store-link">

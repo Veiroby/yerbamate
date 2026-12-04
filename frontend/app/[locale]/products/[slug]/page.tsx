@@ -12,7 +12,7 @@ import { ProductReviewsSection } from "@/app/products/[slug]/product-reviews-sec
 import { ProductGallery } from "@/app/components/storefront/product-gallery";
 import { BrewingGuide } from "@/app/components/storefront/brewing-guide";
 import { PeopleAlsoBought } from "@/app/components/storefront/people-also-bought";
-import { NewsletterSignup } from "@/app/components/newsletter-signup";
+import { NewsletterBand } from "@/app/components/storefront/newsletter-band";
 import type { ProductCardData } from "@/app/components/product-card";
 import { formatMoney } from "@/lib/money";
 import { isValidLocale, getTranslations, createT } from "@/lib/i18n";
@@ -401,16 +401,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         </div>
       </section>
 
-      <section className="bg-terracotta text-cream">
-        <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-6 py-11 lg:flex-row lg:items-center lg:gap-[90px] lg:px-16 lg:py-[62px]">
-          <div className="flex flex-1 flex-col gap-4">
-            <p className="text-[10px] leading-[1.5] tracking-[2px] uppercase">{t("design.newsEyebrow")}</p>
-            <h2 className="font-display text-[40px] font-medium leading-[1.05] lg:text-[51px]">{t("design.newsTitle")}</h2>
-            <p className="text-[14px] leading-[1.55]">{t("design.newsBody")}</p>
-          </div>
-          <NewsletterSignup variant="band" />
-        </div>
-      </section>
+      <NewsletterBand locale={locale} />
 
       <Footer locale={locale} />
     </div>

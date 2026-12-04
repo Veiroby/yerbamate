@@ -55,7 +55,7 @@
   "footer.companyBaseInfo": "SIA YetbaTea, Reģ. Nr. 50203504501, Ieriķu iela 66 - 112, Rīga, Latvija, LV-1084, E-pasts: yerbatealatvia@gmail.com, Tālrunis: +37127552577.",
   "footer.brandName": "YerbaTea",
   "footer.copyright": "Visas tiesības aizsargātas.",
-  "footer.tagline": "Augstākās kvalitātes yerba mate un mate kalebasi. Kvalitāte, ko var nogaršot.",
+  "footer.tagline": "Premium yerba mate.\nIkdienas rituāls.",
   "footer.company": "Uzņēmums",
   "footer.help": "Palīdzība",
   "footer.account": "Konts",
@@ -103,9 +103,9 @@
   "mateGuide.step4": "Atstāj tēju slīpumā uz 2–3 minūtēm, sacietēti.",
   "mateGuide.step5": "Izmantojot salmiņu, sapresē tēju vienā sānā.",
   "mateGuide.step6": "Aplej ar 70–80 grādu siltu ūdeni un uzreiz baudi. Atkārto, kamēr ir jūtama garša.",
-  "hero.heading": "Atrodi mate, kas atbilst tavam stilam",
-  "hero.subheading": "Augstākās kvalitātes yerba mate un kalebasi. Kvalitāte, ko var nogaršot, piegādāta līdz durvīm.",
-  "hero.shopNow": "Pirkt tagad",
+  "hero.heading": "Atrodi mate\nsavam ritam.\nKatru dienu.",
+  "hero.subheading": "Premium yerba mate, trauciņi un aksesuāri. Dienvidamerikas rituāls, kas pieejams Latvijā un ceļo pa Eiropu.",
+  "hero.shopNow": "Atrodi savu mate",
   "hero.internationalBrands": "Starptautiskie zīmoli",
   "hero.highQualityProducts": "Augstas kvalitātes produkti",
   "hero.happyCustomers": "Apmierināti klienti",
@@ -507,5 +507,8 @@
   "design.instagram": "Instagram",
   "design.howToBrew": "Kā pagatavot",
   "design.journal": "Mate dienasgrāmata",
-  "design.language": "Valoda"
+  "design.language": "Valoda",
+  "design.heroImage": "/bannerym.jpg",
+  "design.rootsImage": "/images/infused-joy-hero.jpg",
+  "design.instagramEyebrow": "NO RIŅĶA"
 }

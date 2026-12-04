@@ -55,7 +55,7 @@
   "footer.companyBaseInfo": "SIA YetbaTea, Reg. No. 50203504501, Ieriķu iela 66 - 112, Riga, Latvia, LV-1084, Email: yerbatealatvia@gmail.com, Phone number: +37127552577.",
   "footer.brandName": "YerbaTea",
   "footer.copyright": "All rights reserved.",
-  "footer.tagline": "Premium yerba mate and mate gourds. Quality you can taste.",
+  "footer.tagline": "Premium yerba mate.\nAn everyday ritual.",
   "footer.company": "Company",
   "footer.help": "Help",
   "footer.account": "Account",
@@ -103,9 +103,9 @@
   "mateGuide.step4": "Leave the gourd on 45 degree slant for yerba to absorb water.",
   "mateGuide.step5": "Using straw press yerba to the one side of the gourd.",
   "mateGuide.step6": "Fill the empty side with 70-80 degree hot water and enjoy straightaway. Repeat until no taste.",
-  "hero.heading": "Find mate that matches your style",
-  "hero.subheading": "Premium yerba mate and gourds. Quality you can taste, delivered to your door.",
-  "hero.shopNow": "Shop now",
+  "hero.heading": "Find mate\nworth keeping.\nEvery day.",
+  "hero.subheading": "Premium yerba mate, gourds and accessories. A South American ritual, stocked in Latvia and shipped across Europe.",
+  "hero.shopNow": "Find your mate",
   "hero.internationalBrands": "International brands",
   "hero.highQualityProducts": "High quality products",
   "hero.happyCustomers": "Happy customers",
@@ -507,5 +507,8 @@
   "design.instagram": "Instagram",
   "design.howToBrew": "How to brew",
   "design.journal": "The mate journal",
-  "design.language": "Language"
+  "design.language": "Language",
+  "design.heroImage": "/bannerym.jpg",
+  "design.rootsImage": "/images/infused-joy-hero.jpg",
+  "design.instagramEyebrow": "FROM THE CIRCLE"
 }

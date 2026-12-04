@@ -8,6 +8,7 @@ import { useTranslation } from "@/lib/translation-context";
 import type { Locale } from "@/lib/locale";
 import { scrollToId } from "@/lib/scroll-to";
 import { BrandLockup } from "@/app/components/storefront/brand-lockup";
+import { categoryHref, useCategoryNav } from "@/app/components/storefront/category-nav";
 
 type SiteHeaderProps = {
   user: { isAdmin: boolean } | null;
@@ -16,10 +17,6 @@ type SiteHeaderProps = {
 
 const menuLinks: { path: string; labelKey: string }[] = [
   { path: "products", labelKey: "nav.products" },
-  { path: "yerba-mate", labelKey: "products.categoryYerbaMate" },
-  { path: "mate-gourds", labelKey: "products.categoryMateGourds" },
-  { path: "accessories", labelKey: "landing.accessories" },
-  { path: "drinks", labelKey: "products.categoryDrinks" },
   { path: "about", labelKey: "nav.about" },
   { path: "blog", labelKey: "nav.blog" },
   { path: "contact", labelKey: "nav.contact" },
@@ -32,6 +29,7 @@ export function SiteHeader({ user, locale }: SiteHeaderProps) {
   const pathname = usePathname();
   const { itemCount } = useCart();
   const { t } = useTranslation();
+  const categories = useCategoryNav();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const prefix = `/${locale}`;
@@ -72,7 +70,9 @@ export function SiteHeader({ user, locale }: SiteHeaderProps) {
     <header className="bg-cream text-forest">
       <div className="bg-forest px-4 py-[9px] text-center text-cream lg:py-2.5">
         <p className="text-[9px] leading-[1.5] tracking-[1.3px] lg:text-[10px] lg:tracking-[2px]">
-          {t("design.announcement")}
+          <Link href={`${prefix}/account/profile`} className="store-link text-cream">
+            {t("promo.signUpText")} {t("promo.signUpNow")}
+          </Link>
         </p>
       </div>
 
@@ -148,6 +148,11 @@ export function SiteHeader({ user, locale }: SiteHeaderProps) {
               {t("design.navRoots")}
             </Link>
             <div className="my-4 h-px bg-border-divider" />
+            {categories.map((category) => (
+              <Link key={category.slug} href={categoryHref(locale, category.slug)} className="store-link min-h-11 py-2 text-[16px]">
+                {category.name}
+              </Link>
+            ))}
             {menuLinks.map((link) => (
               <Link key={link.path} href={`${prefix}/${link.path}`} className="store-link min-h-11 py-2 text-[16px]">
                 {t(link.labelKey)}
