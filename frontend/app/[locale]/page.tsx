@@ -9,7 +9,9 @@ import { ProductCard, type ProductCardData } from "@/app/components/product-card
 import { BrewingGuide } from "@/app/components/storefront/brewing-guide";
 import { NewsletterBand } from "@/app/components/storefront/newsletter-band";
 import { getInstagramUsername } from "@/lib/instagram";
-import { HashScroll, SectionLink } from "@/app/components/storefront/hash-scroll";
+import { HashScroll } from "@/app/components/storefront/hash-scroll";
+import { HomeHero } from "@/app/components/storefront/home-hero";
+import { readCachedInstagramFeed } from "@/lib/instagram-feed";
 import type { Metadata } from "next";
 import type { Locale } from "@/lib/i18n";
 import { getTranslations, createT, isValidLocale } from "@/lib/i18n";
@@ -112,24 +114,22 @@ export default async function HomePage({ params }: Props) {
   const { locale: localeParam } = await params;
   const locale = (localeParam === "lv" || localeParam === "en" ? localeParam : "lv") as Locale;
 
-  const [user, translations, products, stockBySlug] = await Promise.all([
+  const [user, translations, products, stockBySlug, instagramFeed] = await Promise.all([
     getCurrentUser(),
     getTranslations(locale),
     getHomeEssentialsProducts(4),
     getInventoryStockBySlug(),
+    readCachedInstagramFeed(),
   ]);
   const t = createT(translations);
   const cards = products.map((p) => toCard(p, locale, stockBySlug));
   const prefix = `/${locale}`;
-  const heroLines = t("hero.heading")
-    .split(/\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
+  const heroImage = mediaSrc(t("design.heroImage"), "/images/hero-roberts-lifestyle.jpg");
+  const heroImageMobile = mediaSrc(t("design.heroImageMobile"), heroImage);
   const rootLines = `${t("design.rootsLine1")}\n${t("design.rootsLine2")}`
     .split(/\n/)
     .map((line) => line.trim())
     .filter(Boolean);
-  const heroImage = mediaSrc(t("design.heroImage"), "/images/hero-roberts-lifestyle.jpg");
   const rootsImage = mediaSrc(t("design.rootsImage"), "/images/roots-anna-park.jpg");
 
   return (
@@ -138,44 +138,22 @@ export default async function HomePage({ params }: Props) {
       <SiteHeader user={user ? { isAdmin: hasAdminAccess(user) } : null} locale={locale} />
 
       <main>
-        <section className="flex flex-col lg:min-h-[720px] lg:flex-row">
-          <div className="flex flex-col gap-[23px] px-6 py-9 lg:w-[708px] lg:shrink-0 lg:gap-[26px] lg:pb-[42px] lg:pl-16 lg:pr-[50px] lg:pt-[74px]">
-            <p className="eyebrow text-forest">{t("design.heroEyebrow")}</p>
-            <h1 className="font-display text-[61px] font-medium leading-[0.97] tracking-[-1.6px] text-forest lg:text-[94px] lg:tracking-[-3px]">
-              {heroLines.map((line, index) => (
-                <span key={line}>
-                  {index > 0 ? <br /> : null}
-                  {line}
-                </span>
-              ))}
-            </h1>
-            <p className="max-w-[390px] text-[16px] leading-[1.5] text-muted">{t("hero.subheading")}</p>
-            <div className="flex flex-col items-center gap-3 lg:flex-row lg:items-center lg:gap-[25px]">
-              <Link href={`${prefix}/products`} className="btn-primary w-full justify-between lg:w-auto">
-                <span>{t("hero.shopNow")}</span>
-                <span className="text-[20px]" aria-hidden>↗</span>
-              </Link>
-              <SectionLink id="brewing" className="store-link py-2 text-center text-[14px] text-forest lg:text-[13px]">
-                {t("design.heroExplore")}  ↗
-              </SectionLink>
-            </div>
-            <p className="text-center text-[9px] leading-[1.5] tracking-[0.65px] text-muted lg:text-left lg:text-[10px] lg:tracking-[1.1px]">
-              {t("design.heroCaption")}
-            </p>
-          </div>
-          <div className="relative h-[384px] w-full lg:h-auto lg:min-h-[720px] lg:w-auto lg:flex-1">
-            <Image
-              src={heroImage}
-              alt={t("hero.imageAlt")}
-              fill
-              priority
-              quality={90}
-              unoptimized={!isLocalImage(heroImage)}
-              className="object-cover object-center"
-              sizes="(max-width: 1023px) 683px, 1280px"
-            />
-          </div>
-        </section>
+        <HomeHero
+          locale={locale}
+          heading={t("hero.heading")}
+          eyebrow={t("hero.eyebrow")}
+          subheading={t("hero.subheading")}
+          shopLabel={t("hero.shopNow")}
+          shopHref={`${prefix}/products`}
+          imageAlt={t("hero.imageAlt")}
+          imageSrc={heroImage}
+          mobileImageSrc={heroImageMobile}
+          socialProof={t("hero.socialProof")}
+          followersTemplate={t("hero.followersLine")}
+          profile={instagramFeed.profile}
+          posts={instagramFeed.posts}
+          instagramUsername={getInstagramUsername()}
+        />
 
         <section id="shop" className="bg-cream">
           <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-7 px-6 py-12 lg:gap-9 lg:px-16 lg:pb-[88px] lg:pt-[86px]">
