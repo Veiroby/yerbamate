@@ -82,6 +82,7 @@ export function CheckoutShippingBlock({
           </p>
         ) : null}
         {!hideStreetAddress ? (
+        <>
         <div className="space-y-2">
           <label className="block text-xs font-medium text-gray-600">
             {isLv ? "Adrese (iela un nams)" : "Address line 1"}
@@ -137,6 +138,7 @@ export function CheckoutShippingBlock({
             )}
           </div>
         </div>
+        </>
         ) : null}
         <div className="space-y-2">
           <label className="block text-xs font-medium text-gray-600">
