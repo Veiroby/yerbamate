@@ -516,5 +516,14 @@
   "hero.eyebrow": "YERBATEA × LATVIJA",
   "hero.socialProof": "",
   "hero.followersLine": "@{username} un vēl {count} seko mums Instagram",
-  "design.heroImageMobile": ""
+  "design.heroImageMobile": "",
+  "home.sections.yerba.eyebrow": "LAPA",
+  "home.sections.yerba.title": "Yerba Mate tēja",
+  "home.sections.gourds.eyebrow": "TRAUCIŅŠ",
+  "home.sections.gourds.title": "Mate trauciņi",
+  "home.sections.more.eyebrow": "LĪDZI",
+  "home.sections.more.title": "Dzērieni un citi",
+  "home.sections.viewAll": "Skatīt visus",
+  "home.sections.previous": "Iepriekšējais produkts",
+  "home.sections.next": "Nākamais produkts"
 }

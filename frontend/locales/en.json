@@ -516,5 +516,14 @@
   "hero.eyebrow": "YERBATEA × LATVIA",
   "hero.socialProof": "",
   "hero.followersLine": "@{username} and {count} others follow us on Instagram",
-  "design.heroImageMobile": ""
+  "design.heroImageMobile": "",
+  "home.sections.yerba.eyebrow": "THE LEAF",
+  "home.sections.yerba.title": "Yerba Mate",
+  "home.sections.gourds.eyebrow": "THE CUP",
+  "home.sections.gourds.title": "Gourds",
+  "home.sections.more.eyebrow": "TO GO WITH IT",
+  "home.sections.more.title": "Drinks & more",
+  "home.sections.viewAll": "View all",
+  "home.sections.previous": "Previous product",
+  "home.sections.next": "Next product"
 }

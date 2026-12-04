@@ -247,3 +247,81 @@ export async function getHomeEssentialsProducts(limit = 4): Promise<HomeCarousel
 
   return getHomeYerbaMateProducts(Math.min(3, limit));
 }
+
+export type HomeDeckKey = "yerba" | "gourds" | "more";
+
+function isDrinksOrAccessorySlug(slug: string): boolean {
+  return (
+    slug === "drinks" ||
+    slug.startsWith("drinks-") ||
+    slug === "accessories" ||
+    slug.startsWith("accessories-") ||
+    slug === "bombilla" ||
+    slug.startsWith("bombilla")
+  );
+}
+
+function slugDeck(slug: string): HomeDeckKey | null {
+  if (slug === "yerba-mate" || slug.startsWith("yerba-mate-")) return "yerba";
+  if (
+    slug === "mate-gourds" ||
+    slug.startsWith("mate-gourds-") ||
+    slug === "mate-gourd" ||
+    slug.startsWith("mate-gourd-") ||
+    slug.startsWith("mate-trauc")
+  ) {
+    return "gourds";
+  }
+  if (isDrinksOrAccessorySlug(slug)) return "more";
+  return null;
+}
+
+/**
+ * Three homepage decks. Categories match by slug; any category that does not
+ * match is assigned by admin sortOrder: first leftover becomes Yerba, the next
+ * becomes Gourds, and the rest join Drinks & more.
+ */
+export async function getHomeDeckProducts(): Promise<Record<HomeDeckKey, HomeCarouselProduct[]>> {
+  const [products, categories, stockBySlug] = await Promise.all([
+    prisma.product.findMany({
+      where: STORE_VISIBLE,
+      include: CAROUSEL_INCLUDE,
+    }),
+    prisma.category.findMany({
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+      select: { id: true, slug: true },
+    }),
+    getInventoryStockBySlug(),
+  ]);
+
+  const bucketByCategory = new Map<string, HomeDeckKey>();
+  const unmatched: { id: string }[] = [];
+  for (const category of categories) {
+    const bucket = slugDeck(category.slug);
+    if (bucket) bucketByCategory.set(category.id, bucket);
+    else unmatched.push(category);
+  }
+  const has = (key: HomeDeckKey) => [...bucketByCategory.values()].includes(key);
+  if (!has("yerba") && unmatched.length) {
+    bucketByCategory.set(unmatched.shift()!.id, "yerba");
+  }
+  if (!has("gourds") && unmatched.length) {
+    bucketByCategory.set(unmatched.shift()!.id, "gourds");
+  }
+  for (const category of unmatched) bucketByCategory.set(category.id, "more");
+
+  const grouped: Record<HomeDeckKey, HomeCarouselProduct[]> = { yerba: [], gourds: [], more: [] };
+  for (const product of products) {
+    const bucket = product.categoryId ? bucketByCategory.get(product.categoryId) ?? "more" : "more";
+    grouped[bucket].push(product);
+  }
+
+  const ordered = (rows: HomeCarouselProduct[]) =>
+    sortHomeProducts(rows, stockBySlug);
+
+  return {
+    yerba: ordered(grouped.yerba),
+    gourds: ordered(grouped.gourds),
+    more: ordered(grouped.more),
+  };
+}
