@@ -25,6 +25,11 @@ function mediaSrc(value: string, fallback: string): string {
   return fallback;
 }
 
+/** Local public files can use the image optimizer. Admin URLs stay unoptimized so an unknown host does not break the page. */
+function isLocalImage(src: string): boolean {
+  return src.startsWith("/") && !src.startsWith("//");
+}
+
 function productQuantityLeft(p: HomeCarouselProduct, stockBySlug: Map<string, number>): number {
   const local = p.variants.reduce(
     (sum, v) => sum + v.inventoryItems.reduce((s, i) => s + i.quantity, 0),
@@ -124,8 +129,8 @@ export default async function HomePage({ params }: Props) {
     .split(/\n/)
     .map((line) => line.trim())
     .filter(Boolean);
-  const heroImage = mediaSrc(t("design.heroImage"), "/bannerym.jpg");
-  const rootsImage = mediaSrc(t("design.rootsImage"), "/images/infused-joy-hero.jpg");
+  const heroImage = mediaSrc(t("design.heroImage"), "/images/hero-roberts-lifestyle.jpg");
+  const rootsImage = mediaSrc(t("design.rootsImage"), "/images/roots-anna-park.jpg");
 
   return (
     <div className="min-h-screen bg-cream text-forest">
@@ -164,9 +169,10 @@ export default async function HomePage({ params }: Props) {
               alt={t("hero.imageAlt")}
               fill
               priority
-              unoptimized
-              className="object-cover"
-              sizes="(max-width: 1024px) 100vw, 732px"
+              quality={90}
+              unoptimized={!isLocalImage(heroImage)}
+              className="object-cover object-center"
+              sizes="(max-width: 1023px) 683px, 1280px"
             />
           </div>
         </section>
@@ -200,9 +206,10 @@ export default async function HomePage({ params }: Props) {
               src={rootsImage}
               alt={t("design.rootsLine1")}
               fill
-              unoptimized
-              className="object-cover"
-              sizes="(max-width: 1024px) 100vw, 720px"
+              quality={90}
+              unoptimized={!isLocalImage(rootsImage)}
+              className="object-cover object-center"
+              sizes="(max-width: 1023px) 100vw, 50vw"
             />
           </div>
           <div className="flex flex-col gap-6 bg-forest px-6 py-11 text-cream lg:w-1/2 lg:justify-center lg:gap-[27px] lg:px-[76px] lg:py-[60px]">
