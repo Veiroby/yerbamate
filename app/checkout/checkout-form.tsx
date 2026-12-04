@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useCallback, useState, useRef } from "react";
 import { CheckoutCustomerType } from "./checkout-customer-type";
 import { CheckoutShippingBlock } from "./checkout-shipping-block";
+import { LOCAL_PICKUP_METHOD_ID } from "@/lib/shipping/local-pickup";
+import { useShippingSelection } from "./shipping-selection";
 
 type Props = {
   currency: string;
@@ -17,16 +19,46 @@ export function CheckoutForm({ currency, subtotal, discountCode }: Props) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [shippingMethod, setShippingMethod] = useState<string>("standard-flat");
+  const { setShippingAmount } = useShippingSelection();
   const formRef = useRef<HTMLFormElement>(null);
+  const handleShippingMethodChange = useCallback(
+    (methodId: string, amount: number) => {
+      setShippingMethod(methodId);
+      setShippingAmount(amount);
+    },
+    [setShippingAmount],
+  );
 
   const isBusiness = customerType === "BUSINESS";
   const isDpdParcelMachine = shippingMethod === "dpd-parcel-machine";
+  const isLocalPickup = shippingMethod === LOCAL_PICKUP_METHOD_ID;
 
   const getInputValue = (name: string): string => {
     const form = formRef.current;
     if (!form) return "";
-    const input = form.elements.namedItem(name) as HTMLInputElement | null;
-    return input?.value?.trim() ?? "";
+    const field = form.elements.namedItem(name);
+    if (!field) return "";
+    if (typeof RadioNodeList !== "undefined" && field instanceof RadioNodeList) {
+      for (const item of Array.from(field)) {
+        if (
+          item instanceof HTMLInputElement ||
+          item instanceof HTMLTextAreaElement ||
+          item instanceof HTMLSelectElement
+        ) {
+          const value = item.value.trim();
+          if (value) return value;
+        }
+      }
+      return "";
+    }
+    if (
+      field instanceof HTMLInputElement ||
+      field instanceof HTMLTextAreaElement ||
+      field instanceof HTMLSelectElement
+    ) {
+      return field.value.trim();
+    }
+    return "";
   };
 
   const validateForm = (): boolean => {
@@ -46,7 +78,7 @@ export function CheckoutForm({ currency, subtotal, discountCode }: Props) {
       newErrors.phone = "Phone number is required for delivery";
     }
 
-    if (!isDpdParcelMachine) {
+    if (!isDpdParcelMachine && !isLocalPickup) {
       if (!getInputValue("addressLine1")) {
         newErrors.addressLine1 = "Address is required";
       }
@@ -171,7 +203,8 @@ export function CheckoutForm({ currency, subtotal, discountCode }: Props) {
         currency={currency}
         subtotal={subtotal}
         errors={errors}
-        onShippingMethodChange={setShippingMethod}
+        shippingMethod={shippingMethod}
+        onShippingMethodChange={handleShippingMethodChange}
       />
 
       <div className="space-y-3 pt-2">

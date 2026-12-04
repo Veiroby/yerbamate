@@ -1,4 +1,8 @@
 import { prisma } from "@/lib/db";
+import {
+  DEFAULT_LOCAL_PICKUP,
+  type LocalPickupDetails,
+} from "@/lib/shipping/local-pickup";
 
 export type DpdPriceByCountry = Record<string, number>;
 
@@ -6,6 +10,7 @@ export type ShippingSettingsResult = {
   freeShippingThreshold: number | null;
   freeShippingCurrency: string;
   dpdPriceByCountry: DpdPriceByCountry;
+  localPickup: LocalPickupDetails;
 };
 
 const DPD_DEFAULT_PRICE = 4.99;
@@ -29,14 +34,60 @@ export async function getShippingSettings(): Promise<ShippingSettingsResult> {
       }
     }
   }
-  return { freeShippingThreshold: threshold, freeShippingCurrency: currency, dpdPriceByCountry };
+  const localPickup = readLocalPickup(row);
+  return {
+    freeShippingThreshold: threshold,
+    freeShippingCurrency: currency,
+    dpdPriceByCountry,
+    localPickup,
+  };
+}
+
+function readLocalPickup(
+  row: {
+    localPickupEnabled?: boolean | null;
+    localPickupName?: string | null;
+    localPickupAddress?: string | null;
+    localPickupCity?: string | null;
+    localPickupPostalCode?: string | null;
+    localPickupCountry?: string | null;
+    localPickupPrice?: { toString(): string } | number | null;
+    localPickupInstructions?: string | null;
+  } | null,
+): LocalPickupDetails {
+  if (!row) return { ...DEFAULT_LOCAL_PICKUP };
+  const price =
+    row.localPickupPrice == null ? DEFAULT_LOCAL_PICKUP.price : Number(row.localPickupPrice);
+  return {
+    enabled: row.localPickupEnabled ?? DEFAULT_LOCAL_PICKUP.enabled,
+    name: row.localPickupName?.trim() || DEFAULT_LOCAL_PICKUP.name,
+    address: row.localPickupAddress?.trim() || DEFAULT_LOCAL_PICKUP.address,
+    city: row.localPickupCity?.trim() || DEFAULT_LOCAL_PICKUP.city,
+    postalCode: row.localPickupPostalCode?.trim() || DEFAULT_LOCAL_PICKUP.postalCode,
+    country: (row.localPickupCountry?.trim() || DEFAULT_LOCAL_PICKUP.country).toUpperCase(),
+    price: Number.isFinite(price) ? price : DEFAULT_LOCAL_PICKUP.price,
+    instructions: row.localPickupInstructions?.trim() ?? "",
+  };
 }
 
 export async function saveShippingSettings(data: {
   freeShippingThreshold: number | null;
   freeShippingCurrency: string;
   dpdPriceByCountry: DpdPriceByCountry;
+  localPickup: LocalPickupDetails;
 }): Promise<void> {
+  const pickup = data.localPickup;
+  const enabled = pickup.enabled && pickup.address.trim().length > 0;
+  const pickupData = {
+    localPickupEnabled: enabled,
+    localPickupName: pickup.name.trim() || DEFAULT_LOCAL_PICKUP.name,
+    localPickupAddress: pickup.address.trim() || DEFAULT_LOCAL_PICKUP.address,
+    localPickupCity: pickup.city.trim(),
+    localPickupPostalCode: pickup.postalCode.trim(),
+    localPickupCountry: (pickup.country.trim() || DEFAULT_LOCAL_PICKUP.country).toUpperCase(),
+    localPickupPrice: Number.isFinite(pickup.price) ? pickup.price : 0,
+    localPickupInstructions: pickup.instructions.trim() || null,
+  };
   await prisma.shippingSettings.upsert({
     where: { id: "default" },
     create: {
@@ -44,11 +95,13 @@ export async function saveShippingSettings(data: {
       freeShippingThreshold: data.freeShippingThreshold,
       freeShippingCurrency: data.freeShippingCurrency || "EUR",
       dpdPriceByCountry: data.dpdPriceByCountry as object,
+      ...pickupData,
     },
     update: {
       freeShippingThreshold: data.freeShippingThreshold,
       freeShippingCurrency: data.freeShippingCurrency || "EUR",
       dpdPriceByCountry: data.dpdPriceByCountry as object,
+      ...pickupData,
     },
   });
 }

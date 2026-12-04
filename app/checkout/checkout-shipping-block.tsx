@@ -4,22 +4,26 @@ import { useState } from "react";
 import { ShippingMethodSelector } from "./shipping-method-selector";
 import { useLocale } from "@/lib/locale-context";
 import { EU_COUNTRIES } from "@/lib/locale-data";
+import { LOCAL_PICKUP_METHOD_ID } from "@/lib/shipping/local-pickup";
 
 type Props = {
   currency?: string;
   subtotal?: number;
   errors?: Record<string, string>;
-  onShippingMethodChange?: (methodId: string) => void;
+  shippingMethod?: string;
+  onShippingMethodChange?: (methodId: string, amount: number) => void;
 };
 
 export function CheckoutShippingBlock({
   currency = "EUR",
   subtotal,
   errors,
+  shippingMethod,
   onShippingMethodChange,
 }: Props) {
   const { country: globalCountry } = useLocale();
   const [country, setCountry] = useState(globalCountry);
+  const hideStreetAddress = shippingMethod === LOCAL_PICKUP_METHOD_ID;
 
   const inputClassName = (fieldName: string) =>
     `w-full rounded-xl border px-3 py-2 text-sm ${
@@ -31,6 +35,8 @@ export function CheckoutShippingBlock({
   return (
     <>
       <section className="space-y-3">
+        {!hideStreetAddress && (
+          <>
         <h2 className="text-sm font-semibold text-zinc-900">
           Shipping address
         </h2>
@@ -89,6 +95,8 @@ export function CheckoutShippingBlock({
             )}
           </div>
         </div>
+          </>
+        )}
         <div className="space-y-2">
           <label className="block text-xs font-medium text-zinc-600">
             Country

@@ -48,12 +48,24 @@ export default async function AdminShippingPage() {
               const num = val ? Number.parseFloat(val) : NaN;
               dpdPriceByCountry[code] = Number.isFinite(num) ? num : 4.99;
             }
+            const priceRaw = formData.get("localPickupPrice")?.toString()?.trim();
+            const localPickupPrice = priceRaw ? Number.parseFloat(priceRaw) : 0;
             await saveShippingSettings({
               freeShippingThreshold: Number.isFinite(freeShippingThreshold)
                 ? freeShippingThreshold
                 : null,
               freeShippingCurrency,
               dpdPriceByCountry,
+              localPickup: {
+                enabled: formData.get("localPickupEnabled") === "on",
+                name: formData.get("localPickupName")?.toString() ?? "",
+                address: formData.get("localPickupAddress")?.toString() ?? "",
+                city: formData.get("localPickupCity")?.toString() ?? "",
+                postalCode: formData.get("localPickupPostalCode")?.toString() ?? "",
+                country: formData.get("localPickupCountry")?.toString() ?? "",
+                price: Number.isFinite(localPickupPrice) ? localPickupPrice : 0,
+                instructions: formData.get("localPickupInstructions")?.toString() ?? "",
+              },
             });
             revalidatePath("/admin/shipping");
           }}
@@ -108,6 +120,92 @@ export default async function AdminShippingPage() {
                   />
                 </label>
               ))}
+            </div>
+          </div>
+          <div className="space-y-3 border-t border-zinc-100 pt-4">
+            <div>
+              <p className="text-xs font-medium text-zinc-700">Local pickup</p>
+              <p className="mt-1 text-xs text-zinc-500">
+                Customers who choose local pickup collect the order at this
+                address. Saving here updates checkout immediately.
+              </p>
+            </div>
+            <label className="flex items-center gap-2 text-sm text-zinc-800">
+              <input
+                type="checkbox"
+                name="localPickupEnabled"
+                defaultChecked={settings.localPickup.enabled}
+                className="h-4 w-4 rounded border-zinc-300 text-emerald-600"
+              />
+              Offer local pickup at checkout
+            </label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1 text-xs text-zinc-600">
+                Method name
+                <input
+                  type="text"
+                  name="localPickupName"
+                  defaultValue={settings.localPickup.name}
+                  className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-zinc-600">
+                Price
+                <input
+                  type="number"
+                  name="localPickupPrice"
+                  step="0.01"
+                  min="0"
+                  defaultValue={settings.localPickup.price}
+                  className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-zinc-600 sm:col-span-2">
+                Street address
+                <input
+                  type="text"
+                  name="localPickupAddress"
+                  defaultValue={settings.localPickup.address}
+                  className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-zinc-600">
+                City
+                <input
+                  type="text"
+                  name="localPickupCity"
+                  defaultValue={settings.localPickup.city}
+                  className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-zinc-600">
+                Postal code
+                <input
+                  type="text"
+                  name="localPickupPostalCode"
+                  defaultValue={settings.localPickup.postalCode}
+                  className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-zinc-600">
+                Country code
+                <input
+                  type="text"
+                  name="localPickupCountry"
+                  defaultValue={settings.localPickup.country}
+                  className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-zinc-600 sm:col-span-2">
+                Instructions for the customer
+                <textarea
+                  name="localPickupInstructions"
+                  rows={2}
+                  defaultValue={settings.localPickup.instructions}
+                  placeholder="For example: pick up at the shop desk, weekdays 10:00–18:00"
+                  className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                />
+              </label>
             </div>
           </div>
           <button

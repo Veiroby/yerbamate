@@ -4,12 +4,15 @@ import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { DpdLogo } from "@/app/components/dpd-logo";
 import { DPD_PARCEL_MACHINE_METHOD_ID } from "@/lib/shipping/dpd";
+import { LOCAL_PICKUP_METHOD_ID } from "@/lib/shipping/local-pickup";
 
 type ShippingOption = {
   id: string;
   name: string;
   amount: number;
   estimatedDays?: number | null;
+  pickupAddress?: string | null;
+  instructions?: string | null;
 };
 
 type PickupPoint = {
@@ -196,7 +199,7 @@ type Props = {
   currency?: string;
   subtotal?: number;
   onMethodsLoaded?: (methods: ShippingOption[]) => void;
-  onShippingMethodChange?: (methodId: string) => void;
+  onShippingMethodChange?: (methodId: string, amount: number) => void;
 };
 
 export function ShippingMethodSelector({
@@ -214,10 +217,11 @@ export function ShippingMethodSelector({
   const [pickupLoading, setPickupLoading] = useState(false);
 
   const isDpdSelected = selectedId === DPD_PARCEL_MACHINE_METHOD_ID;
+  const selectedMethod = methods.find((method) => method.id === selectedId) ?? null;
 
-  const handleMethodChange = (methodId: string) => {
+  const handleMethodChange = (methodId: string, amount: number) => {
     setSelectedId(methodId);
-    onShippingMethodChange?.(methodId);
+    onShippingMethodChange?.(methodId, amount);
   };
 
   useEffect(() => {
@@ -234,9 +238,9 @@ export function ShippingMethodSelector({
         const list = (data.methods ?? []) as ShippingOption[];
         setMethods(list);
         onMethodsLoaded?.(list);
-        const defaultId = list.length > 0 ? list[0].id : null;
-        setSelectedId(defaultId);
-        if (defaultId) onShippingMethodChange?.(defaultId);
+        const defaultMethod = list[0] ?? null;
+        setSelectedId(defaultMethod?.id ?? null);
+        if (defaultMethod) onShippingMethodChange?.(defaultMethod.id, defaultMethod.amount);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -296,7 +300,7 @@ export function ShippingMethodSelector({
                 name="shippingOptionId"
                 value={method.id}
                 checked={selectedId === method.id}
-                onChange={() => handleMethodChange(method.id)}
+                onChange={() => handleMethodChange(method.id, method.amount)}
                 className="text-emerald-600"
               />
               {method.id === DPD_PARCEL_MACHINE_METHOD_ID && (
@@ -317,6 +321,16 @@ export function ShippingMethodSelector({
           </label>
         ))}
       </div>
+
+      {selectedId === LOCAL_PICKUP_METHOD_ID && selectedMethod?.pickupAddress && (
+        <div className="rounded-xl border border-emerald-100 bg-emerald-50/50 p-3">
+          <p className="text-xs font-medium text-zinc-700">Pickup address</p>
+          <p className="mt-1 text-sm text-zinc-900">{selectedMethod.pickupAddress}</p>
+          {selectedMethod.instructions ? (
+            <p className="mt-1 text-xs text-zinc-600">{selectedMethod.instructions}</p>
+          ) : null}
+        </div>
+      )}
 
       {isDpdSelected && (
         <ParcelPicker
