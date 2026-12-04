@@ -18,6 +18,8 @@ type Props = {
   onShippingCountryChange?: (code: CountryCode) => void;
   onShippingCostChange?: (amount: number) => void;
   showAddressHeading?: boolean;
+  /** Local pickup uses the saved shop address, so the customer street fields stay hidden. */
+  hideStreetAddress?: boolean;
   locale?: "lv" | "en";
 };
 
@@ -32,6 +34,7 @@ export function CheckoutShippingBlock({
   onShippingCountryChange,
   onShippingCostChange,
   showAddressHeading = true,
+  hideStreetAddress = false,
   locale,
 }: Props) {
   const { country: globalCountry } = useLocale();
@@ -66,11 +69,19 @@ export function CheckoutShippingBlock({
   return (
     <>
       <section className="space-y-4">
-        {showAddressHeading ? (
+        {showAddressHeading && !hideStreetAddress ? (
           <h2 className="text-lg font-bold text-black">
             {isLv ? "Piegādes adrese" : "Shipping address"}
           </h2>
         ) : null}
+        {hideStreetAddress ? (
+          <p className="text-sm text-gray-600">
+            {isLv
+              ? "Saņemšana uz vietas izmanto adresi no piegādes iestatījumiem. Ielas lauki nav jāaizpilda."
+              : "Local pick-up uses the address saved in shipping settings. Street fields are not required."}
+          </p>
+        ) : null}
+        {!hideStreetAddress ? (
         <div className="space-y-2">
           <label className="block text-xs font-medium text-gray-600">
             {isLv ? "Adrese (iela un nams)" : "Address line 1"}
@@ -126,6 +137,7 @@ export function CheckoutShippingBlock({
             )}
           </div>
         </div>
+        ) : null}
         <div className="space-y-2">
           <label className="block text-xs font-medium text-gray-600">
             {isLv ? "Valsts" : "Country"}

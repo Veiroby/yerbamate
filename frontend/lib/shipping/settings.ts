@@ -1,5 +1,9 @@
 import { Prisma } from "@/app/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import {
+  DEFAULT_LOCAL_PICKUP,
+  type LocalPickupDetails,
+} from "@/lib/shipping/local-pickup";
 import type { EuRegisteredParcelRate } from "./latvijas-pasts-eu-rates";
 import { mergeEuRegisteredParcelRates } from "./latvijas-pasts-eu-rates";
 
@@ -13,6 +17,18 @@ export type ShippingSettingsResult = {
   euRegisteredParcelRatesRaw: unknown | null;
   /** Effective per-country registered parcel rates (defaults + validated merge). */
   euRegisteredParcelRates: Record<string, EuRegisteredParcelRate>;
+  localPickup: LocalPickupDetails;
+};
+
+type LocalPickupRow = {
+  localPickupEnabled?: boolean | null;
+  localPickupName?: string | null;
+  localPickupAddress?: string | null;
+  localPickupCity?: string | null;
+  localPickupPostalCode?: string | null;
+  localPickupCountry?: string | null;
+  localPickupPrice?: { toString(): string } | number | null;
+  localPickupInstructions?: string | null;
 };
 
 const DPD_DEFAULT_PRICE = 4.99;
@@ -44,6 +60,23 @@ export async function getShippingSettings(): Promise<ShippingSettingsResult> {
     dpdPriceByCountry,
     euRegisteredParcelRatesRaw: euRaw,
     euRegisteredParcelRates,
+    localPickup: readLocalPickup(row),
+  };
+}
+
+function readLocalPickup(row: LocalPickupRow | null): LocalPickupDetails {
+  if (!row) return { ...DEFAULT_LOCAL_PICKUP };
+  const price =
+    row.localPickupPrice == null ? DEFAULT_LOCAL_PICKUP.price : Number(row.localPickupPrice);
+  return {
+    enabled: row.localPickupEnabled ?? DEFAULT_LOCAL_PICKUP.enabled,
+    name: row.localPickupName?.trim() || DEFAULT_LOCAL_PICKUP.name,
+    address: row.localPickupAddress?.trim() || DEFAULT_LOCAL_PICKUP.address,
+    city: row.localPickupCity?.trim() || DEFAULT_LOCAL_PICKUP.city,
+    postalCode: row.localPickupPostalCode?.trim() || DEFAULT_LOCAL_PICKUP.postalCode,
+    country: (row.localPickupCountry?.trim() || DEFAULT_LOCAL_PICKUP.country).toUpperCase(),
+    price: Number.isFinite(price) ? price : DEFAULT_LOCAL_PICKUP.price,
+    instructions: row.localPickupInstructions?.trim() ?? "",
   };
 }
 
@@ -52,7 +85,20 @@ export async function saveShippingSettings(data: {
   freeShippingCurrency: string;
   dpdPriceByCountry: DpdPriceByCountry;
   euRegisteredParcelRates: Record<string, EuRegisteredParcelRate> | null;
+  localPickup: LocalPickupDetails;
 }): Promise<void> {
+  const pickup = data.localPickup;
+  const enabled = pickup.enabled && pickup.address.trim().length > 0;
+  const pickupData = {
+    localPickupEnabled: enabled,
+    localPickupName: pickup.name.trim() || DEFAULT_LOCAL_PICKUP.name,
+    localPickupAddress: pickup.address.trim() || DEFAULT_LOCAL_PICKUP.address,
+    localPickupCity: pickup.city.trim(),
+    localPickupPostalCode: pickup.postalCode.trim(),
+    localPickupCountry: (pickup.country.trim() || DEFAULT_LOCAL_PICKUP.country).toUpperCase(),
+    localPickupPrice: Number.isFinite(pickup.price) ? pickup.price : 0,
+    localPickupInstructions: pickup.instructions.trim() || null,
+  };
   await prisma.shippingSettings.upsert({
     where: { id: "default" },
     create: {
@@ -64,7 +110,8 @@ export async function saveShippingSettings(data: {
         data.euRegisteredParcelRates != null
           ? (data.euRegisteredParcelRates as Prisma.InputJsonValue)
           : undefined,
-    },
+      ...pickupData,
+    } as Prisma.ShippingSettingsUncheckedCreateInput,
     update: {
       freeShippingThreshold: data.freeShippingThreshold,
       freeShippingCurrency: data.freeShippingCurrency || "EUR",
@@ -73,6 +120,7 @@ export async function saveShippingSettings(data: {
         data.euRegisteredParcelRates != null
           ? (data.euRegisteredParcelRates as Prisma.InputJsonValue)
           : Prisma.JsonNull,
-    },
+      ...pickupData,
+    } as Prisma.ShippingSettingsUncheckedUpdateInput,
   });
 }

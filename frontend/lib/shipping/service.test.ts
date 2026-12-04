@@ -2,9 +2,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "@/lib/db";
 import { getAvailableShippingMethods } from "./service";
 import { LP_REGISTERED_PREFIX } from "./latvijas-pasts-eu-rates";
+import { DEFAULT_LOCAL_PICKUP } from "./local-pickup";
+import { getShippingSettings } from "./settings";
 
 vi.mock("./settings", async () => {
   const { mergeEuRegisteredParcelRates } = await import("./latvijas-pasts-eu-rates");
+  const { DEFAULT_LOCAL_PICKUP } = await import("./local-pickup");
   return {
     getShippingSettings: vi.fn(async () => ({
       freeShippingThreshold: null,
@@ -12,6 +15,7 @@ vi.mock("./settings", async () => {
       dpdPriceByCountry: { LV: 4.99, EE: 5.99, LT: 4.99 },
       euRegisteredParcelRatesRaw: null,
       euRegisteredParcelRates: mergeEuRegisteredParcelRates(null),
+      localPickup: { ...DEFAULT_LOCAL_PICKUP },
     })),
     saveShippingSettings: vi.fn(),
   };
@@ -107,5 +111,58 @@ describe("shipping service", () => {
 
     const lp = methods.find((m) => m.id === `${LP_REGISTERED_PREFIX}DE`);
     expect(lp?.amount).toBe(10.72);
+  });
+
+  it("returns the saved local pickup address for Latvia", async () => {
+    vi.mocked(getShippingSettings).mockResolvedValueOnce({
+      freeShippingThreshold: null,
+      freeShippingCurrency: "EUR",
+      dpdPriceByCountry: { LV: 4.99, EE: 5.99, LT: 4.99 },
+      euRegisteredParcelRatesRaw: null,
+      euRegisteredParcelRates: {},
+      localPickup: {
+        enabled: true,
+        name: "Local pick-up",
+        address: "Brivibas iela 1",
+        city: "Riga",
+        postalCode: "LV-1001",
+        country: "LV",
+        price: 1.5,
+        instructions: "Ring the bell",
+      },
+    });
+
+    const methods = await getAvailableShippingMethods(
+      { country: "LV" },
+      { id: "cart1" },
+      null,
+      "en",
+    );
+    const pickup = methods.find((m) => m.id === "local-pickup");
+    expect(pickup).toMatchObject({
+      amount: 1.5,
+      pickupAddress: "Brivibas iela 1, Riga LV-1001, LV",
+      instructions: "Ring the bell",
+    });
+    expect(pickup?.name).toContain("Brivibas iela 1");
+  });
+
+  it("hides local pickup when the saved address is disabled", async () => {
+    vi.mocked(getShippingSettings).mockResolvedValueOnce({
+      freeShippingThreshold: null,
+      freeShippingCurrency: "EUR",
+      dpdPriceByCountry: { LV: 4.99, EE: 5.99, LT: 4.99 },
+      euRegisteredParcelRatesRaw: null,
+      euRegisteredParcelRates: {},
+      localPickup: { ...DEFAULT_LOCAL_PICKUP, enabled: false },
+    });
+
+    const methods = await getAvailableShippingMethods(
+      { country: "LV" },
+      { id: "cart1" },
+      null,
+      "lv",
+    );
+    expect(methods.some((m) => m.id === "local-pickup")).toBe(false);
   });
 });

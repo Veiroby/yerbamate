@@ -6,9 +6,10 @@ import { allocateNextInvoiceOrderNumber } from "@/lib/invoice-number";
 import { fireTelegramOrderNotify } from "@/lib/telegram-order-notify-fire";
 import { syncOrderToAdmin } from "@/lib/sync-admin-order";
 import {
-  LOCAL_PICKUP_LOCATION,
   LOCAL_PICKUP_METHOD_ID,
+  storedLocalPickupAddress,
 } from "@/lib/shipping/local-pickup";
+import { getShippingSettings } from "@/lib/shipping/settings";
 import {
   DPD_PARCEL_MACHINE_METHOD_ID,
   resolveDpdPickupPointById,
@@ -241,18 +242,25 @@ export async function POST(request: Request) {
           notes: notes || undefined,
         };
       })()
-    : {
-        name,
-        line1: `Local pick-up — ${LOCAL_PICKUP_LOCATION.line1}`,
-        city: LOCAL_PICKUP_LOCATION.city,
-        postalCode: LOCAL_PICKUP_LOCATION.postalCode,
-        country: LOCAL_PICKUP_LOCATION.country,
-        channel: "telegram_miniapp" as const,
-        notes: notes || undefined,
-      };
+    : await (async () => {
+        const stored = storedLocalPickupAddress(
+          name,
+          (await getShippingSettings()).localPickup,
+          "en",
+        );
+        if (!stored) return null;
+        return {
+          ...stored,
+          channel: "telegram_miniapp" as const,
+          notes: notes || undefined,
+        };
+      })();
 
   if (!shippingAddress) {
-    return NextResponse.json({ error: "Invalid DPD pickup point" }, { status: 400 });
+    return NextResponse.json(
+      { error: isDpd ? "Invalid DPD pickup point" : "Local pickup is not available" },
+      { status: 400 },
+    );
   }
 
   const status = "REQUIRES_PAYMENT";

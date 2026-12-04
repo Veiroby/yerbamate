@@ -10,9 +10,10 @@ import {
   resolveDpdPickupPointById,
 } from "@/lib/shipping/dpd";
 import {
-  LOCAL_PICKUP_LOCATION,
   LOCAL_PICKUP_METHOD_ID,
+  storedLocalPickupAddress,
 } from "@/lib/shipping/local-pickup";
+import { getShippingSettings } from "@/lib/shipping/settings";
 import { allocateNextInvoiceOrderNumber } from "@/lib/invoice-number";
 import { stripe } from "@/lib/stripe";
 import { calculateBundleSavings } from "@/lib/pricing/bundles";
@@ -297,16 +298,22 @@ export async function POST(request: Request) {
       dpdPickupPointName: dpdPickupPointName ?? point.name,
     };
   } else if (isLocalPickup) {
-    shippingAddress = {
+    const stored = storedLocalPickupAddress(
       name,
-      line1: isLv
-        ? `Saņemšana uz vietas — ${LOCAL_PICKUP_LOCATION.line1}`
-        : `Local pick-up — ${LOCAL_PICKUP_LOCATION.line1}`,
-      line2: undefined,
-      city: LOCAL_PICKUP_LOCATION.city,
-      postalCode: LOCAL_PICKUP_LOCATION.postalCode,
-      country: LOCAL_PICKUP_LOCATION.country,
-    };
+      (await getShippingSettings()).localPickup,
+      isLv ? "lv" : "en",
+    );
+    if (!stored) {
+      return NextResponse.json(
+        {
+          error: isLv
+            ? "Saņemšana uz vietas nav pieejama"
+            : "Local pickup is not available",
+        },
+        { status: 400 },
+      );
+    }
+    shippingAddress = stored;
   } else {
     shippingAddress = {
       name,

@@ -14,6 +14,8 @@ type ShippingMethod = {
   name: string;
   amount: number;
   estimatedDays?: number | null;
+  pickupAddress?: string | null;
+  instructions?: string | null;
 };
 
 type PickupPoint = {
@@ -377,6 +379,16 @@ export default function TgCheckoutPage() {
               />
               <span style={{ flex: 1 }}>
                 <span style={{ fontWeight: 650, display: "block" }}>{method.name}</span>
+                {method.pickupAddress ? (
+                  <span className="tg-muted" style={{ display: "block" }}>
+                    {method.pickupAddress}
+                  </span>
+                ) : null}
+                {method.instructions ? (
+                  <span className="tg-muted" style={{ display: "block" }}>
+                    {method.instructions}
+                  </span>
+                ) : null}
                 <span className="tg-muted">
                   {method.amount <= 0 ? "Free" : formatMoney(method.amount, currency)}
                 </span>

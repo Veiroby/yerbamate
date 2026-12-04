@@ -644,7 +644,7 @@ model ShippingMethod {
   @@index([active])
 }
 
-/// Single-row settings: free shipping threshold and DPD parcel price per country.
+/// Single-row settings: free shipping threshold, DPD prices, and local pickup.
 model ShippingSettings {
   id                       String   @id @default("default")
   freeShippingThreshold    Decimal? @db.Decimal(10, 2)
@@ -652,6 +652,14 @@ model ShippingSettings {
   dpdPriceByCountry        Json?    // e.g. { "LV": 4.99, "EE": 5.99, "LT": 4.99 }
   /// Optional override for EU registered parcel matrix { "DE": { "baseUnder1kg": 17.89, "additionalPerKg": 2.37 }, ... }
   euRegisteredParcelRates  Json?
+  localPickupEnabled       Boolean  @default(true)
+  localPickupName          String   @default("Local pick-up")
+  localPickupAddress       String   @default("Stabu iela 53")
+  localPickupCity          String   @default("Rīga")
+  localPickupPostalCode    String   @default("LV-1011")
+  localPickupCountry       String   @default("LV")
+  localPickupPrice         Decimal  @default(0) @db.Decimal(10, 2)
+  localPickupInstructions  String?
   updatedAt                DateTime @updatedAt
 }
 

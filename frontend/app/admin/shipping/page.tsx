@@ -48,8 +48,9 @@ export default async function AdminShippingPage({ searchParams }: AdminShippingP
           Shipping settings
         </h2>
         <p className="mb-4 text-xs text-zinc-500">
-          Free shipping threshold and DPD parcel machine price per country.
-          Leave free shipping empty to disable.
+          Free shipping threshold, DPD parcel machine prices, EU postal rates,
+          and the local pickup address shown at checkout. Leave free shipping
+          empty to disable it.
         </p>
         <form
           action={async (formData) => {
@@ -80,6 +81,9 @@ export default async function AdminShippingPage({ searchParams }: AdminShippingP
                 redirect("/admin/shipping?error=invalid_eu_json");
               }
             }
+            const pickupPrice = Number.parseFloat(
+              formData.get("localPickupPrice")?.toString() ?? "0",
+            );
             await saveShippingSettings({
               freeShippingThreshold: Number.isFinite(freeShippingThreshold)
                 ? freeShippingThreshold
@@ -87,6 +91,16 @@ export default async function AdminShippingPage({ searchParams }: AdminShippingP
               freeShippingCurrency,
               dpdPriceByCountry,
               euRegisteredParcelRates,
+              localPickup: {
+                enabled: formData.get("localPickupEnabled") === "on",
+                name: formData.get("localPickupName")?.toString() ?? "",
+                address: formData.get("localPickupAddress")?.toString() ?? "",
+                city: formData.get("localPickupCity")?.toString() ?? "",
+                postalCode: formData.get("localPickupPostalCode")?.toString() ?? "",
+                country: formData.get("localPickupCountry")?.toString() ?? "LV",
+                price: Number.isFinite(pickupPrice) ? pickupPrice : 0,
+                instructions: formData.get("localPickupInstructions")?.toString() ?? "",
+              },
             });
             revalidatePath("/admin/shipping");
             redirect("/admin/shipping?saved=1");
@@ -162,6 +176,88 @@ export default async function AdminShippingPage({ searchParams }: AdminShippingP
               spellCheck={false}
               className="w-full min-h-[200px] rounded-xl border border-zinc-300 px-3 py-2 font-mono text-xs text-zinc-800"
             />
+          </div>
+          <div className="space-y-3 rounded-xl border border-zinc-200 p-3">
+            <p className="text-xs font-medium text-zinc-700">Local pickup</p>
+            <p className="text-xs text-zinc-500">
+              Checkout and new orders use this address. Clear the street or
+              uncheck the box to hide local pickup.
+            </p>
+            <label className="flex items-center gap-2 text-xs text-zinc-700">
+              <input
+                type="checkbox"
+                name="localPickupEnabled"
+                defaultChecked={settings.localPickup.enabled}
+              />
+              Offer local pickup in Latvia
+            </label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="flex flex-col gap-1 text-xs text-zinc-600">
+                Name
+                <input
+                  type="text"
+                  name="localPickupName"
+                  defaultValue={settings.localPickup.name}
+                  className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-zinc-600">
+                Price (EUR)
+                <input
+                  type="number"
+                  name="localPickupPrice"
+                  step="0.01"
+                  min="0"
+                  defaultValue={settings.localPickup.price}
+                  className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-zinc-600 sm:col-span-2">
+                Street address
+                <input
+                  type="text"
+                  name="localPickupAddress"
+                  defaultValue={settings.localPickup.address}
+                  className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-zinc-600">
+                City
+                <input
+                  type="text"
+                  name="localPickupCity"
+                  defaultValue={settings.localPickup.city}
+                  className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-zinc-600">
+                Postal code
+                <input
+                  type="text"
+                  name="localPickupPostalCode"
+                  defaultValue={settings.localPickup.postalCode}
+                  className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-zinc-600">
+                Country
+                <input
+                  type="text"
+                  name="localPickupCountry"
+                  defaultValue={settings.localPickup.country}
+                  className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                />
+              </label>
+            </div>
+            <label className="flex flex-col gap-1 text-xs text-zinc-600">
+              Customer instructions
+              <textarea
+                name="localPickupInstructions"
+                rows={3}
+                defaultValue={settings.localPickup.instructions}
+                className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+              />
+            </label>
           </div>
           <button
             type="submit"

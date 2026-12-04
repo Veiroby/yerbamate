@@ -470,6 +470,7 @@ export function CheckoutForm({
               shippingCountry={shipCountry}
               onShippingCountryChange={setShipCountry}
               showAddressHeading={false}
+              hideStreetAddress={isLocalPickup}
             />
           </div>
         </div>

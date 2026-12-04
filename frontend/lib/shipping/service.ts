@@ -4,7 +4,11 @@ import {
   isDpdAvailableForCountry,
 } from "./dpd";
 import { getCartBillingWeightKg } from "./cart-weight";
-import { LOCAL_PICKUP_METHOD_ID } from "./local-pickup";
+import {
+  DEFAULT_LOCAL_PICKUP,
+  LOCAL_PICKUP_METHOD_ID,
+  formatLocalPickupAddress,
+} from "./local-pickup";
 import { getShippingSettings } from "./settings";
 import {
   computeRegisteredParcelEur,
@@ -26,6 +30,8 @@ export type ShippingOption = {
   name: string;
   amount: number;
   estimatedDays?: number | null;
+  pickupAddress?: string | null;
+  instructions?: string | null;
 };
 
 export async function getAvailableShippingMethods(
@@ -83,15 +89,24 @@ export async function getAvailableShippingMethods(
     });
   }
 
-  if (countryCode === "LV") {
+  const pickup = settings.localPickup;
+  if (countryCode === "LV" && pickup?.enabled && pickup.address.trim()) {
+    const formatted = formatLocalPickupAddress(pickup);
+    const localizedName =
+      locale === "lv"
+        ? `Saņemšana uz vietas (${formatted})`
+        : `Local pick-up (${formatted})`;
+    const customName = pickup.name.trim();
     options.push({
       id: LOCAL_PICKUP_METHOD_ID,
       name:
-        locale === "lv"
-          ? "Saņemšana uz vietas (Stabu iela 53, Rīga)"
-          : "Local pick-up (Stabu iela 53, Rīga)",
-      amount: 0,
+        customName && customName !== DEFAULT_LOCAL_PICKUP.name
+          ? customName
+          : localizedName,
+      amount: pickup.price,
       estimatedDays: null,
+      pickupAddress: formatted,
+      instructions: pickup.instructions || null,
     });
   }
 

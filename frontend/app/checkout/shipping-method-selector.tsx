@@ -11,6 +11,8 @@ type ShippingOption = {
   name: string;
   amount: number;
   estimatedDays?: number | null;
+  pickupAddress?: string | null;
+  instructions?: string | null;
 };
 
 type PickupPoint = {
@@ -433,13 +435,17 @@ export function ShippingMethodSelector({
                     </span>
                     <span className="mt-0.5 block text-xs leading-snug text-gray-600">
                       {method.id === LOCAL_PICKUP_METHOD_ID
-                        ? locale === "lv"
-                          ? "Stabu iela 53, Rīga"
-                          : "Stabu iela 53, Riga"
+                        ? method.pickupAddress ||
+                          (locale === "lv" ? "Saņemšana uz vietas" : "Local pick-up")
                         : locale === "lv"
                           ? "Piegāde uz pakomātu"
                           : "Parcel machine delivery"}
                     </span>
+                    {method.id === LOCAL_PICKUP_METHOD_ID && method.instructions ? (
+                      <span className="mt-0.5 block text-xs leading-snug text-gray-500">
+                        {method.instructions}
+                      </span>
+                    ) : null}
                   </span>
                   <input
                     type="radio"
