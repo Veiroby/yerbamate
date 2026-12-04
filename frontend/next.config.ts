@@ -94,6 +94,8 @@ const nextConfig: NextConfig = {
     root: path.join(__dirname),
   },
   images: {
+    // 75 is the Next default (logos and other images). 90 keeps the hero and roots photos from a second, heavier recompress.
+    qualities: [75, 90],
     remotePatterns: [
       {
         protocol: "https",
