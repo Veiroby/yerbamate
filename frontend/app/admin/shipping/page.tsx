@@ -107,81 +107,11 @@ export default async function AdminShippingPage({ searchParams }: AdminShippingP
           }}
           className="space-y-4"
         >
-          <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
-            <label className="flex flex-col gap-1 text-xs text-zinc-600">
-              Free shipping over (order value)
-              <input
-                type="number"
-                name="freeShippingThreshold"
-                step="0.01"
-                min="0"
-                placeholder="e.g. 50"
-                defaultValue={
-                  settings.freeShippingThreshold != null
-                    ? String(settings.freeShippingThreshold)
-                    : ""
-                }
-                className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-xs text-zinc-600">
-              Currency for threshold
-              <input
-                type="text"
-                name="freeShippingCurrency"
-                placeholder="EUR"
-                defaultValue={settings.freeShippingCurrency}
-                className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
-              />
-            </label>
-          </div>
-          <div>
-            <p className="mb-2 text-xs font-medium text-zinc-700">
-              DPD parcel machine price per country
-            </p>
-            <div className="flex flex-wrap gap-4">
-              {DPD_BALTIC_COUNTRIES.map((code) => (
-                <label
-                  key={code}
-                  className="flex flex-col gap-1 text-xs text-zinc-600"
-                >
-                  {countryLabels[code] ?? code}
-                  <input
-                    type="number"
-                    name={`dpdPrice_${code}`}
-                    step="0.01"
-                    min="0"
-                    defaultValue={settings.dpdPriceByCountry[code] ?? 4.99}
-                    className="w-24 rounded-xl border border-zinc-300 px-3 py-2 text-sm"
-                  />
-                </label>
-              ))}
-            </div>
-          </div>
-          <div>
-            <p className="mb-1 text-xs font-medium text-zinc-700">
-              EU postal — registered parcel by weight (Latvijas Pasts tariff model)
-            </p>
-            <p className="mb-2 text-xs text-zinc-500">
-              JSON per ISO code. Use{" "}
-              <code className="rounded bg-zinc-100 px-1">baseUnder1kg</code> for 501 g–1000 g, optional{" "}
-              <code className="rounded bg-zinc-100 px-1">upTo500g</code> for līdz 500 g, and{" "}
-              <code className="rounded bg-zinc-100 px-1">additionalPerKg</code> for each kg above the
-              first. Clear the field and save to reset to built-in defaults (LV, EE, LT use DPD).
-            </p>
-            <textarea
-              name="euRegisteredParcelRates"
-              rows={14}
-              defaultValue={euRatesTextareaDefault}
-              spellCheck={false}
-              className="w-full min-h-[200px] rounded-xl border border-zinc-300 px-3 py-2 font-mono text-xs text-zinc-800"
-            />
-          </div>
-          <div className="space-y-3 rounded-xl border border-zinc-200 p-3">
-            <p className="text-xs font-medium text-zinc-700">Local pickup</p>
+          <div id="local-pickup" className="space-y-3 rounded-xl border border-zinc-200 p-3">
+            <p className="text-sm font-semibold text-zinc-900">Local pickup address</p>
             <p className="text-xs text-zinc-500">
-              Checkout and new orders use this address. Clear the street or
-              uncheck the box to hide local pickup.
+              Checkout and new orders use this name, street, city, postal code,
+              country, price, and instructions.
             </p>
             <label className="flex items-center gap-2 text-xs text-zinc-700">
               <input
@@ -258,6 +188,76 @@ export default async function AdminShippingPage({ searchParams }: AdminShippingP
                 className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
               />
             </label>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
+            <label className="flex flex-col gap-1 text-xs text-zinc-600">
+              Free shipping over (order value)
+              <input
+                type="number"
+                name="freeShippingThreshold"
+                step="0.01"
+                min="0"
+                placeholder="e.g. 50"
+                defaultValue={
+                  settings.freeShippingThreshold != null
+                    ? String(settings.freeShippingThreshold)
+                    : ""
+                }
+                className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-zinc-600">
+              Currency for threshold
+              <input
+                type="text"
+                name="freeShippingCurrency"
+                placeholder="EUR"
+                defaultValue={settings.freeShippingCurrency}
+                className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+              />
+            </label>
+          </div>
+          <div>
+            <p className="mb-2 text-xs font-medium text-zinc-700">
+              DPD parcel machine price per country
+            </p>
+            <div className="flex flex-wrap gap-4">
+              {DPD_BALTIC_COUNTRIES.map((code) => (
+                <label
+                  key={code}
+                  className="flex flex-col gap-1 text-xs text-zinc-600"
+                >
+                  {countryLabels[code] ?? code}
+                  <input
+                    type="number"
+                    name={`dpdPrice_${code}`}
+                    step="0.01"
+                    min="0"
+                    defaultValue={settings.dpdPriceByCountry[code] ?? 4.99}
+                    className="w-24 rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+                  />
+                </label>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="mb-1 text-xs font-medium text-zinc-700">
+              EU postal — registered parcel by weight (Latvijas Pasts tariff model)
+            </p>
+            <p className="mb-2 text-xs text-zinc-500">
+              JSON per ISO code. Use{" "}
+              <code className="rounded bg-zinc-100 px-1">baseUnder1kg</code> for 501 g–1000 g, optional{" "}
+              <code className="rounded bg-zinc-100 px-1">upTo500g</code> for līdz 500 g, and{" "}
+              <code className="rounded bg-zinc-100 px-1">additionalPerKg</code> for each kg above the
+              first. Clear the field and save to reset to built-in defaults (LV, EE, LT use DPD).
+            </p>
+            <textarea
+              name="euRegisteredParcelRates"
+              rows={14}
+              defaultValue={euRatesTextareaDefault}
+              spellCheck={false}
+              className="w-full min-h-[200px] rounded-xl border border-zinc-300 px-3 py-2 font-mono text-xs text-zinc-800"
+            />
           </div>
           <button
             type="submit"
