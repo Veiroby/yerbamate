@@ -76,11 +76,12 @@ export default function RootLayout({
           {children}
           <CookieConsent />
         </Providers>
-        <Toaster 
+        <Toaster
           position="top-right"
+          offset={16}
           toastOptions={{
             className: "font-sans",
-            duration: 3000,
+            duration: 4000,
           }}
         />
       </body>

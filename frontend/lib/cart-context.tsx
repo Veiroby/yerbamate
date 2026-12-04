@@ -57,19 +57,26 @@ export function CartProvider({ children, initialCount = 0 }: { children: ReactNo
       const data = await res.json();
       setItemCount(data.cartItemCount ?? itemCount + quantity);
 
-      const { title, viewCart, cartHref } = getAddToCartToastCopy();
+      const copy = getAddToCartToastCopy();
       toast.custom(
         (id) => (
           <AddedToCartToast
             toastId={id}
-            title={title}
-            productName={productName}
-            viewCartLabel={viewCart}
-            cartHref={cartHref}
+            title={copy.title}
+            productName={typeof data.productName === "string" ? data.productName : productName}
+            imageUrl={typeof data.imageUrl === "string" ? data.imageUrl : null}
+            weight={typeof data.weight === "string" ? data.weight : null}
+            price={typeof data.price === "number" ? data.price : Number(data.price)}
+            currency={typeof data.currency === "string" ? data.currency : "EUR"}
+            quantity={typeof data.quantity === "number" ? data.quantity : quantity}
+            viewBagLabel={copy.viewBag}
+            continueLabel={copy.continueShopping}
+            closeLabel={copy.close}
+            cartHref={copy.cartHref}
           />
         ),
         {
-          duration: 5000,
+          duration: 6000,
           unstyled: true,
           className: "!bg-transparent !border-0 !p-0 !shadow-none",
         },
