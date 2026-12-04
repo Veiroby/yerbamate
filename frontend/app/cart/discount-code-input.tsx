@@ -62,11 +62,11 @@ export function DiscountCodeInput({ subtotal, currency, onDiscountApplied }: Pro
 
   if (appliedDiscount) {
     return (
-      <div className="rounded-xl border border-gray-200 bg-gray-50/80 p-3">
+      <div className="border border-border-divider px-3.5 py-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <p className="text-xs font-medium text-gray-600">Discount applied</p>
-            <p className="text-sm font-semibold text-black">{appliedDiscount.code}</p>
+            <p className="text-[12px] text-muted">Discount applied</p>
+            <p className="text-[14px] text-forest">{appliedDiscount.code}</p>
           </div>
           <div className="text-right">
             <p className="text-sm font-semibold text-red-600">
@@ -98,15 +98,15 @@ export function DiscountCodeInput({ subtotal, currency, onDiscountApplied }: Pro
             type="text"
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
-            placeholder="Add promo code"
-            className="w-full rounded-full border border-gray-200 bg-gray-50 py-2.5 pl-9 pr-3 text-sm placeholder:text-gray-400 focus:border-black focus:outline-none focus:ring-1 focus:ring-black"
+            placeholder="Discount code"
+            className="w-full border border-border-divider bg-transparent py-3 pl-3 pr-3 text-[13px] text-forest placeholder:text-muted focus:border-forest focus:outline-none"
           />
         </div>
         <button
           type="button"
           onClick={handleApply}
           disabled={loading || !code.trim()}
-          className="shrink-0 rounded-full bg-black px-5 py-2.5 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition"
+          className="shrink-0 px-3 text-[13px] text-forest disabled:opacity-50"
         >
           {loading ? "..." : "Apply"}
         </button>

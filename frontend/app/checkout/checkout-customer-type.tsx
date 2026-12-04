@@ -24,11 +24,7 @@ export function CheckoutCustomerType({ onCustomerTypeChange, errors, locale }: P
   const isLv = locale === "lv";
 
   const inputClassName = (fieldName: string) =>
-    `w-full rounded-lg border px-3 py-2.5 text-sm ${
-      errors?.[fieldName]
-        ? "border-red-500 bg-red-50 focus:border-red-500 focus:ring-1 focus:ring-red-500"
-        : "border-gray-200 focus:border-black focus:outline-none focus:ring-1 focus:ring-black"
-    }`;
+    `field ${errors?.[fieldName] ? "field-error" : ""}`;
 
   return (
     <section className="space-y-4">

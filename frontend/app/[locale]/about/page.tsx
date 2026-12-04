@@ -56,7 +56,7 @@ export default async function AboutPage({ params }: Props) {
   ]);
   const t = createT(translations);
   return (
-    <div className="min-h-screen bg-white text-neutral-900">
+    <div className="min-h-screen bg-cream text-forest">
       <SiteHeader user={user ? { isAdmin: hasAdminAccess(user) } : null} locale={locale} />
 
       <main className="mx-auto w-full max-w-3xl px-3 py-16 max-lg:max-w-none sm:px-6 lg:px-8">

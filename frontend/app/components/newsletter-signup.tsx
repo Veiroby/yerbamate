@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useTranslation } from "@/lib/translation-context";
 
-type Variant = "default" | "dark";
+type Variant = "default" | "dark" | "band";
 
 export function NewsletterSignup({ variant = "default" }: { variant?: Variant }) {
   const { t } = useTranslation();
@@ -12,6 +12,7 @@ export function NewsletterSignup({ variant = "default" }: { variant?: Variant })
   const [message, setMessage] = useState("");
 
   const isDark = variant === "dark";
+  const isBand = variant === "band";
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -37,6 +38,35 @@ export function NewsletterSignup({ variant = "default" }: { variant?: Variant })
       setStatus("error");
       setMessage(t("newsletter.error"));
     }
+  }
+
+  if (isBand) {
+    return (
+      <form onSubmit={handleSubmit} className="flex w-full max-w-[450px] flex-col gap-3">
+        <div className="flex items-end gap-[15px] border-b border-cream pb-[15px]">
+          <label htmlFor="newsletter-email-band" className="sr-only">
+            {t("newsletter.emailLabel")}
+          </label>
+          <input
+            id="newsletter-email-band"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder={t("newsletter.placeholderDark")}
+            disabled={status === "loading"}
+            required
+            className="min-h-12 min-w-0 flex-1 bg-transparent text-[14px] text-cream outline-none placeholder:text-cream/80 disabled:opacity-60"
+          />
+          <button type="submit" disabled={status === "loading"} className="shrink-0 text-[13px] text-cream disabled:opacity-60 lg:text-[14px]">
+            {status === "loading" ? "…" : `${t("design.newsCta")}  ↗`}
+          </button>
+        </div>
+        <p className="text-[11px] leading-[1.5] text-cream lg:text-[10px]">{t("design.newsLegal")}</p>
+        {message ? (
+          <p className={`text-[13px] ${status === "error" ? "text-cream underline" : "text-cream"}`}>{message}</p>
+        ) : null}
+      </form>
+    );
   }
 
   return (

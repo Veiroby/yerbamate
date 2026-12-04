@@ -27,7 +27,7 @@ export default async function SearchRoutePage({ params }: Props) {
   const user = await getCurrentUser();
 
   return (
-    <div className="min-h-screen bg-white text-gray-900">
+    <div className="min-h-screen bg-cream text-forest">
       <SiteHeader user={user ? { isAdmin: hasAdminAccess(user) } : null} locale={locale} />
       <FullSearchPage locale={locale} />
     </div>

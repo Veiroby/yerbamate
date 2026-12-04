@@ -1,37 +1,24 @@
-import { prisma } from "@/lib/db";
+import Image from "next/image";
+import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { hasAdminAccess } from "@/lib/admin-access";
 import { SiteHeader } from "@/app/components/site-header";
-import { Hero } from "@/app/components/landing/Hero";
-import { MobileWorldCupHero } from "@/app/components/landing/MobileWorldCupHero";
-import {
-  ProductCarouselSection,
-  type CarouselProduct,
-} from "@/app/components/landing/ProductCarouselSection";
-import { BrandPartners } from "@/app/components/landing/BrandPartners";
-import { MateGuideSection } from "@/app/components/landing/MateGuideSection";
-import { FollowSubscribe } from "@/app/components/landing/FollowSubscribe";
 import { Footer } from "@/app/components/landing/Footer";
-import { TestimonialsSection, type Testimonial } from "@/app/components/landing/TestimonialsSection";
 import { InstagramGridSection } from "@/app/components/landing/InstagramGridSection";
+import { ProductCard, type ProductCardData } from "@/app/components/product-card";
+import { BrewingGuide } from "@/app/components/storefront/brewing-guide";
+import { NewsletterSignup } from "@/app/components/newsletter-signup";
+import { HashScroll, SectionLink } from "@/app/components/storefront/hash-scroll";
 import type { Metadata } from "next";
 import type { Locale } from "@/lib/i18n";
 import { getTranslations, createT, isValidLocale } from "@/lib/i18n";
 import { productListingImageAlt } from "@/lib/seo-yerba";
-import {
-  getHomeDrinksProducts,
-  getHomeNewArrivalsProducts,
-  getHomeYerbaMateProducts,
-  type HomeCarouselProduct,
-} from "@/lib/home-carousel-products";
+import { getHomeYerbaMateProducts, type HomeCarouselProduct } from "@/lib/home-carousel-products";
 import { getInventoryStockBySlug, storefrontOnHand } from "@/lib/shelf-stock";
 
 export const dynamic = "force-dynamic";
 
-function productQuantityLeft(
-  p: HomeCarouselProduct,
-  stockBySlug: Map<string, number>,
-): number {
+function productQuantityLeft(p: HomeCarouselProduct, stockBySlug: Map<string, number>): number {
   const local = p.variants.reduce(
     (sum, v) => sum + v.inventoryItems.reduce((s, i) => s + i.quantity, 0),
     0,
@@ -39,24 +26,28 @@ function productQuantityLeft(
   return storefrontOnHand(stockBySlug, p.slug, p.stockLocation, local);
 }
 
-function toCarouselProduct(
-  p: HomeCarouselProduct,
-  locale: Locale,
-  stockBySlug: Map<string, number>,
-): CarouselProduct {
+function toCard(p: HomeCarouselProduct, locale: Locale, stockBySlug: Map<string, number>): ProductCardData {
   const loc: "lv" | "en" = locale === "en" ? "en" : "lv";
+  const description =
+    loc === "lv"
+      ? p.descriptionLv ?? p.descriptionEn ?? p.description
+      : p.descriptionEn ?? p.descriptionLv ?? p.description;
   return {
-    title: p.name,
-    price: `€${Number(p.price).toFixed(2)}`,
+    id: p.id,
+    slug: p.slug,
+    name: p.name,
+    price: Number(p.price),
     bottleDeposit: p.bottleDeposit != null ? Number(p.bottleDeposit) : 0,
-    href: `/${locale}/products/${encodeURIComponent(p.slug)}`,
+    currency: p.currency,
     imageUrl: p.images[0]?.url ?? null,
     imageAlt: productListingImageAlt(loc, p.category?.slug ?? null, p.name, p.images[0]?.altText ?? null),
     categorySlug: p.category?.slug ?? null,
     weight: p.weight ?? null,
-    productId: p.id,
-    stockLocation: p.stockLocation ?? null,
     quantityLeft: productQuantityLeft(p, stockBySlug),
+    stockLocation: p.stockLocation ?? null,
+    description,
+    brand: p.brand,
+    origin: p.origin,
   };
 }
 
@@ -109,102 +100,133 @@ export default async function HomePage({ params }: Props) {
   const { locale: localeParam } = await params;
   const locale = (localeParam === "lv" || localeParam === "en" ? localeParam : "lv") as Locale;
 
-  const [user, heroStats, translations, testimonials, newArrivalsProducts, topSellingProducts, drinksProducts, stockBySlug] =
-    await Promise.all([
+  const [user, translations, products, stockBySlug] = await Promise.all([
     getCurrentUser(),
-    (async () => {
-      const [productCount, brands, subscriberEmails, userEmails] = await Promise.all([
-        prisma.product.count({ where: { active: true, archived: false, isDraft: false } }),
-        prisma.product.findMany({
-          where: { active: true, archived: false, isDraft: false, brand: { not: null } },
-          select: { brand: true },
-        }),
-        prisma.newsletterSubscriber.findMany({ select: { email: true } }),
-        prisma.user.findMany({ select: { email: true } }),
-      ]);
-      const brandCount = new Set(brands.map((b) => b.brand).filter(Boolean)).size;
-      const uniqueEmails = new Set<string>();
-      for (const r of subscriberEmails) {
-        const e = (r.email || "").trim().toLowerCase();
-        if (e) uniqueEmails.add(e);
-      }
-      for (const r of userEmails) {
-        const e = (r.email || "").trim().toLowerCase();
-        if (e) uniqueEmails.add(e);
-      }
-      const customerCount = uniqueEmails.size;
-      return { productCount, brandCount, customerCount };
-    })(),
     getTranslations(locale),
-    prisma.review.findMany({
-      where: { status: "APPROVED" },
-      orderBy: { createdAt: "desc" },
-      take: 18,
-      select: {
-        id: true,
-        rating: true,
-        title: true,
-        body: true,
-        authorName: true,
-      },
-    }),
-    getHomeNewArrivalsProducts(8),
-    getHomeYerbaMateProducts(8),
-    getHomeDrinksProducts(8),
+    getHomeYerbaMateProducts(3),
     getInventoryStockBySlug(),
   ]);
   const t = createT(translations);
-
-  const newArrivalsCarousel: CarouselProduct[] = newArrivalsProducts.map((p) =>
-    toCarouselProduct(p, locale, stockBySlug)
-  );
-  const topSellingCarousel: CarouselProduct[] = topSellingProducts.map((p) =>
-    toCarouselProduct(p, locale, stockBySlug)
-  );
-  const drinksCarousel: CarouselProduct[] = drinksProducts.map((p) =>
-    toCarouselProduct(p, locale, stockBySlug)
-  );
+  const cards = products.map((p) => toCard(p, locale, stockBySlug));
+  const prefix = `/${locale}`;
+  const rituals = ["design.ritual1", "design.ritual2", "design.ritual3", "design.ritual4"] as const;
 
   return (
-    <div className="min-h-screen bg-white text-gray-900">
+    <div className="min-h-screen bg-cream text-forest">
+      <HashScroll />
       <SiteHeader user={user ? { isAdmin: hasAdminAccess(user) } : null} locale={locale} />
 
       <main>
-        <MobileWorldCupHero locale={locale} />
-        <Hero
-          productCount={heroStats.productCount}
-          brandCount={heroStats.brandCount}
-          customerCount={heroStats.customerCount}
-        />
+        <section className="flex flex-col lg:min-h-[720px] lg:flex-row">
+          <div className="flex flex-col gap-[23px] px-6 py-9 lg:w-[708px] lg:shrink-0 lg:gap-[26px] lg:pb-[42px] lg:pl-16 lg:pr-[50px] lg:pt-[74px]">
+            <p className="eyebrow text-forest">{t("design.heroEyebrow")}</p>
+            <h1 className="font-display text-[61px] font-medium leading-[0.97] tracking-[-1.6px] text-forest lg:text-[94px] lg:tracking-[-3px]">
+              {t("design.heroLine1")}
+              <br />
+              {t("design.heroLine2")}
+              <br />
+              {t("design.heroLine3")}
+            </h1>
+            <p className="max-w-[390px] text-[16px] leading-[1.5] text-muted">{t("design.heroBody")}</p>
+            <div className="flex flex-col items-center gap-3 lg:flex-row lg:items-center lg:gap-[25px]">
+              <Link href={`${prefix}/products`} className="btn-primary w-full justify-between lg:w-auto">
+                <span>{t("design.heroCta")}</span>
+                <span className="text-[20px]" aria-hidden>↗</span>
+              </Link>
+              <SectionLink id="brewing" className="store-link py-2 text-center text-[14px] text-forest lg:text-[13px]">
+                {t("design.heroExplore")}  ↗
+              </SectionLink>
+            </div>
+            <p className="text-center text-[9px] leading-[1.5] tracking-[0.65px] text-muted lg:text-left lg:text-[10px] lg:tracking-[1.1px]">
+              {t("design.heroCaption")}
+            </p>
+          </div>
+          <div className="relative h-[384px] w-full lg:h-auto lg:min-h-[720px] lg:w-auto lg:flex-1">
+            <Image
+              src="/bannerym.jpg"
+              alt={t("hero.imageAlt")}
+              fill
+              priority
+              className="object-cover"
+              sizes="(max-width: 1024px) 100vw, 732px"
+            />
+          </div>
+        </section>
 
-        <ProductCarouselSection
-          titleKey="home.newArrivals"
-          descriptionKey="home.newArrivalsDescription"
-          products={newArrivalsCarousel}
-          compactTop
-        />
+        <section className="bg-sage">
+          <ul className="mx-auto flex w-full max-w-[1440px] flex-col gap-3 px-6 py-6 text-[14px] text-forest lg:flex-row lg:justify-between lg:px-16 lg:py-7 lg:text-[15px]">
+            {rituals.map((key) => (
+              <li key={key}>•&nbsp;&nbsp;{t(key)}</li>
+            ))}
+          </ul>
+        </section>
 
-        <ProductCarouselSection
-          titleKey="home.topSelling"
-          descriptionKey="home.topSellingDescription"
-          products={topSellingCarousel}
-        />
+        <section id="shop" className="bg-cream">
+          <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-7 px-6 py-12 lg:gap-9 lg:px-16 lg:pb-[88px] lg:pt-[86px]">
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+              <div className="flex flex-col gap-2.5">
+                <p className="eyebrow text-forest">{t("design.essentialsEyebrow")}</p>
+                <h2 className="font-display text-[42px] font-medium leading-[1.1] text-forest lg:text-[58px]">
+                  {t("design.essentialsTitle")}
+                </h2>
+              </div>
+              <Link href={`${prefix}/products`} className="store-link text-[14px] text-forest">
+                {t("design.shopAll")}  ↗
+              </Link>
+            </div>
+            {cards.length > 0 ? (
+              <div className="grid grid-cols-1 gap-9 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
+                {cards.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+            ) : null}
+          </div>
+        </section>
 
-        <ProductCarouselSection
-          titleKey="home.drinks"
-          descriptionKey="home.drinksDescription"
-          products={drinksCarousel}
-        />
+        <section id="roots" className="lg:flex lg:h-[640px]">
+          <div className="relative h-[350px] lg:h-auto lg:w-1/2">
+            <Image
+              src="/images/infused-joy-hero.jpg"
+              alt={t("design.rootsLine1")}
+              fill
+              className="object-cover"
+              sizes="(max-width: 1024px) 100vw, 720px"
+            />
+          </div>
+          <div className="flex flex-col gap-6 bg-forest px-6 py-11 text-cream lg:w-1/2 lg:justify-center lg:gap-[27px] lg:px-[76px] lg:py-[60px]">
+            <p className="text-[11px] leading-[1.6] tracking-[2px] text-eyebrow-dark uppercase">{t("design.rootsEyebrow")}</p>
+            <h2 className="font-display text-[42px] font-medium leading-[1.03] text-cream lg:text-[64px]">
+              {t("design.rootsLine1")}
+              <br />
+              {t("design.rootsLine2")}
+            </h2>
+            <p className="text-[16px] leading-[1.6] text-on-dark">{t("design.rootsP1")}</p>
+            <p className="text-[16px] leading-[1.6] text-on-dark">{t("design.rootsP2")}</p>
+            <Link
+              href={`${prefix}/about`}
+              className="store-link inline-flex items-center justify-between gap-[30px] border-b border-[#aab69d] py-2.5 text-[14px] text-cream lg:justify-start"
+            >
+              <span>{t("design.rootsLink")}</span>
+              <span className="text-[20px]" aria-hidden>↗</span>
+            </Link>
+          </div>
+        </section>
 
-        <MateGuideSection locale={locale} />
-
-        <TestimonialsSection testimonials={testimonials as unknown as Testimonial[]} />
+        <BrewingGuide locale={locale} />
 
         <InstagramGridSection username="yerbatealatvia" title="Instagram" locale={locale} />
 
-        <BrandPartners />
-
-        <FollowSubscribe />
+        <section className="bg-terracotta text-cream">
+          <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-6 py-11 lg:flex-row lg:items-center lg:gap-[90px] lg:px-16 lg:py-[62px]">
+            <div className="flex flex-1 flex-col gap-4">
+              <p className="text-[10px] leading-[1.5] tracking-[2px] uppercase">{t("design.newsEyebrow")}</p>
+              <h2 className="font-display text-[40px] font-medium leading-[1.05] lg:text-[51px]">{t("design.newsTitle")}</h2>
+              <p className="text-[14px] leading-[1.55]">{t("design.newsBody")}</p>
+            </div>
+            <NewsletterSignup variant="band" />
+          </div>
+        </section>
       </main>
 
       <Footer locale={locale} />

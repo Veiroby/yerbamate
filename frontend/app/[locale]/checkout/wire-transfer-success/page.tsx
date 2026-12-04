@@ -20,7 +20,7 @@ export default async function WireTransferSuccessPage({ params, searchParams }: 
   const t = createT(translations);
 
   return (
-    <div className="min-h-screen bg-white text-black">
+    <div className="min-h-screen bg-cream text-forest">
       <SiteHeader user={user ? { isAdmin: hasAdminAccess(user) } : null} locale={locale} />
       <main className="mx-auto w-full max-w-2xl px-3 py-16 max-lg:max-w-none sm:px-4">
         <div className="rounded-2xl border border-[#606C38]/20 bg-[#FEFAE0] p-8 shadow-sm text-center">

@@ -58,7 +58,7 @@ export default async function ShippingPolicyPage({ params }: Props) {
   const prefix = `/${locale}`;
 
   return (
-    <div className="min-h-screen bg-white text-black">
+    <div className="min-h-screen bg-cream text-forest">
       <SiteHeader user={user ? { isAdmin: hasAdminAccess(user) } : null} locale={locale} />
       <PolicyLayout
         locale={locale}

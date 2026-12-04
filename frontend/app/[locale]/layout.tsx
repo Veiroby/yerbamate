@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "@/lib/i18n";
 import { TranslationProvider } from "@/lib/translation-context";
 import { NewsletterPopup } from "@/app/components/newsletter-popup";
-import { MobileAppChrome, MobileAppContentShell } from "@/app/components/mobile/mobile-app-chrome";
+import { PageMotion } from "@/app/components/storefront/page-motion";
 import type { Locale } from "@/lib/i18n";
 
 type Props = {
@@ -19,8 +19,8 @@ export default async function LocaleLayout({ children, params }: Props) {
 
   return (
     <TranslationProvider locale={locale} translations={translations}>
-      <MobileAppContentShell>{children}</MobileAppContentShell>
-      <MobileAppChrome locale={locale} />
+      <div className="min-h-screen bg-cream font-sans text-forest">{children}</div>
+      <PageMotion />
       <NewsletterPopup />
     </TranslationProvider>
   );

@@ -60,11 +60,7 @@ export function CheckoutShippingBlock({
   }, [isLv]);
 
   const inputClassName = (fieldName: string) =>
-    `w-full rounded-lg border px-3 py-2.5 text-sm ${
-      errors?.[fieldName]
-        ? "border-red-500 bg-red-50 focus:border-red-500 focus:ring-1 focus:ring-red-500"
-        : "border-gray-200 focus:border-black focus:outline-none focus:ring-1 focus:ring-black"
-    }`;
+    `field ${errors?.[fieldName] ? "field-error" : ""}`;
 
   return (
     <>
@@ -84,7 +80,7 @@ export function CheckoutShippingBlock({
         {!hideStreetAddress ? (
         <>
         <div className="space-y-2">
-          <label className="block text-xs font-medium text-gray-600">
+          <label className="block text-[12px] leading-[1.55] text-forest">
             {isLv ? "Adrese (iela un nams)" : "Address line 1"}
           </label>
           <input
@@ -99,7 +95,7 @@ export function CheckoutShippingBlock({
           )}
         </div>
         <div className="space-y-2">
-          <label className="block text-xs font-medium text-gray-600">
+          <label className="block text-[12px] leading-[1.55] text-forest">
             {isLv ? "Adrese 2 (papildu informācija)" : "Address line 2 (optional)"}
           </label>
           <input
@@ -110,7 +106,7 @@ export function CheckoutShippingBlock({
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-2">
-            <label className="block text-xs font-medium text-gray-600">
+            <label className="block text-[12px] leading-[1.55] text-forest">
               {isLv ? "Pilsēta" : "City"}
             </label>
             <input
@@ -124,7 +120,7 @@ export function CheckoutShippingBlock({
             )}
           </div>
           <div className="space-y-2">
-            <label className="block text-xs font-medium text-gray-600">
+            <label className="block text-[12px] leading-[1.55] text-forest">
               {isLv ? "Pasta indekss" : "Postal code"}
             </label>
             <input
@@ -141,7 +137,7 @@ export function CheckoutShippingBlock({
         </>
         ) : null}
         <div className="space-y-2">
-          <label className="block text-xs font-medium text-gray-600">
+          <label className="block text-[12px] leading-[1.55] text-forest">
             {isLv ? "Valsts" : "Country"}
           </label>
           <select

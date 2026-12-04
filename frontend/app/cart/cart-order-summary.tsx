@@ -6,15 +6,17 @@ import { useTranslation } from "@/lib/translation-context";
 import { DiscountCodeInput } from "./discount-code-input";
 import { CartShippingPreview } from "./cart-shipping-preview";
 import { CartReminder } from "@/app/components/cart-reminder";
+import { formatMoney } from "@/lib/money";
 
 type Props = {
   subtotal: number;
   currency: string;
   showReminder: boolean;
   bundleSavings?: number;
+  itemCount?: number;
 };
 
-export function CartOrderSummary({ subtotal, currency, showReminder, bundleSavings = 0 }: Props) {
+export function CartOrderSummary({ subtotal, currency, showReminder, bundleSavings = 0, itemCount = 0 }: Props) {
   const { t } = useTranslation();
   const pathname = usePathname();
   const checkoutPrefix = pathname?.match(/^\/(lv|en)/)?.[0] ?? "";
@@ -30,41 +32,34 @@ export function CartOrderSummary({ subtotal, currency, showReminder, bundleSavin
   const discountedSubtotal = subtotal - discountAmount - bundleSavings;
 
   return (
-    <div className="space-y-5 rounded-3xl border border-gray-100 bg-white p-5 shadow-sm sm:p-6 lg:rounded-2xl">
-      <h2 className="text-lg font-bold text-black">{t("cart.orderSummary")}</h2>
-      <dl className="space-y-3 text-sm">
-        <div className="flex justify-between">
-          <dt className="text-gray-500">{t("cart.subtotal")}</dt>
-          <dd className="font-medium text-black">
-            {currency} {subtotal.toFixed(2)}
-          </dd>
+    <div className="flex flex-col gap-[22px] bg-sage p-6 lg:p-[30px]">
+      <h2 className="font-display text-[34px] font-medium leading-[1.05] text-forest lg:text-[37px]">{t("cart.orderSummary")}</h2>
+      <dl className="flex flex-col gap-3 text-[14px]">
+        <div className="flex justify-between text-forest">
+          <dt>{t("cart.subtotal")} · {itemCount === 1 ? t("design.itemOne", { count: itemCount }) : t("design.items", { count: itemCount })}</dt>
+          <dd>{formatMoney(subtotal, currency)}</dd>
         </div>
         {bundleSavings > 0 && (
-          <div className="flex justify-between text-red-600">
-            <dt>Bundle savings</dt>
-            <dd className="font-medium">
-              -{currency} {bundleSavings.toFixed(2)}
-            </dd>
+          <div className="flex justify-between text-terracotta">
+            <dt>{t("cart.bundleSavings")}</dt>
+            <dd>-{formatMoney(bundleSavings, currency)}</dd>
           </div>
         )}
         {appliedDiscount && (
-          <div className="flex justify-between text-red-600">
+          <div className="flex justify-between text-terracotta">
             <dt>{t("cart.discountCode", { code: appliedDiscount.code })}</dt>
-            <dd className="font-medium">
-              -{currency} {discountAmount.toFixed(2)}
-            </dd>
+            <dd>-{formatMoney(discountAmount, currency)}</dd>
           </div>
         )}
-        <div className="border-t border-gray-100 pt-3">
+        <div className="border-t border-border-divider pt-3">
           <CartShippingPreview subtotal={discountedSubtotal} currency={currency} />
         </div>
-        <div className="flex justify-between border-t border-gray-100 pt-3">
-          <dt className="font-bold text-black">{t("cart.total")}</dt>
-          <dd className="font-bold text-black">
-            {currency} {Math.max(0, discountedSubtotal).toFixed(2)}
-          </dd>
+        <div className="flex justify-between border-t border-border-divider pt-5 text-[20px] text-forest lg:text-[22px]">
+          <dt>{t("checkout.estimatedTotal")}</dt>
+          <dd>{formatMoney(Math.max(0, discountedSubtotal), currency)}</dd>
         </div>
       </dl>
+      <p className="text-[12px] text-muted">{t("design.estimatedNote")}</p>
 
       <div>
         <DiscountCodeInput
@@ -78,20 +73,14 @@ export function CartOrderSummary({ subtotal, currency, showReminder, bundleSavin
         {appliedDiscount && (
           <input type="hidden" name="discountCode" value={appliedDiscount.code} />
         )}
-        <button
-          type="submit"
-          className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--mobile-cta)] px-4 py-4 text-base font-semibold text-white transition hover:bg-[var(--mobile-cta-hover)] lg:bg-black lg:hover:bg-gray-800"
-        >
-          {t("cart.goToCheckout")}
-          <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-          </svg>
+        <button type="submit" className="btn-primary w-full justify-between">
+          <span className="flex-1 text-left">{t("design.continueCheckout")}</span>
+          <span className="text-[20px]" aria-hidden>↗</span>
         </button>
       </form>
 
-      <p className="text-xs text-gray-500">
-        {t("cart.youCanCheckout")}
-      </p>
+      <p className="text-[12px] text-muted">{t("design.checkoutNote")}</p>
+      <p className="text-[12px] text-muted">{t("cart.youCanCheckout")}</p>
       {showReminder && (
         <div className="border-t border-gray-100 pt-4">
           <p className="mb-2 text-xs font-medium text-gray-700">{t("cart.getReminder")}</p>

@@ -47,7 +47,7 @@ export default async function BlogPostPage({ params }: Props) {
   const publishedDate = post.publishedAt ?? post.createdAt;
 
   return (
-    <div className="min-h-screen bg-[#f5f5f7] text-[#1a1a1a] lg:bg-white">
+    <div className="min-h-screen bg-cream text-forest">
       <SiteHeader user={user ? { isAdmin: hasAdminAccess(user) } : null} locale={activeLocale} />
       <main className="mx-auto w-full max-w-4xl px-3 py-5 sm:px-4 sm:py-8 lg:px-6 lg:py-10">
         <Link href={`/${locale}/blog`} className="text-sm text-zinc-600 hover:underline">

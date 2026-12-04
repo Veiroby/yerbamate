@@ -20,7 +20,7 @@ export default async function AccountLayout({
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-white text-[#1a1a1a]">
+      <div className="min-h-screen bg-cream text-forest">
         <SiteHeader user={null} locale={locale} />
         <main className="mx-auto w-full max-w-md px-3 py-8 max-lg:max-w-none sm:px-4">{children}</main>
         <Footer locale={locale} />
@@ -29,7 +29,7 @@ export default async function AccountLayout({
   }
 
   return (
-    <div className="min-h-screen bg-white text-[#1a1a1a]">
+    <div className="min-h-screen bg-cream text-forest">
       <SaveNotification />
       <SiteHeader user={{ isAdmin: hasAdminAccess(user) }} locale={locale} />
       <main className="mx-auto w-full max-w-6xl px-3 py-6 max-lg:max-w-none sm:px-4 sm:py-8 lg:px-6">

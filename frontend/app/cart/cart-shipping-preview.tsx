@@ -45,7 +45,7 @@ export function CartShippingPreview({ subtotal, currency }: Props) {
         <select
           value={globalCountry}
           onChange={(e) => setGlobalCountry(e.target.value as CountryCode)}
-          className="rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs text-gray-700 focus:border-black focus:outline-none focus:ring-1 focus:ring-black"
+          className="border border-border-divider bg-transparent px-2 py-1.5 text-[12px] text-forest focus:border-forest focus:outline-none"
           aria-label="Delivery country"
         >
           {EU_COUNTRIES.map((opt) => (
@@ -66,7 +66,7 @@ export function CartShippingPreview({ subtotal, currency }: Props) {
           {methods.map((method) => (
             <li
               key={method.id}
-              className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50/80 px-2.5 py-2"
+              className="flex items-center justify-between border-b border-border-divider py-2"
             >
               <span className="flex items-center gap-2">
                 <span className="text-xs font-medium text-gray-800">

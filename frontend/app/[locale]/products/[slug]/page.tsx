@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { chargedUnitPrice } from "@/lib/product-price";
@@ -10,6 +9,12 @@ import { SiteHeader } from "@/app/components/site-header";
 import { Footer } from "@/app/components/landing/Footer";
 import { AddToCartForm } from "@/app/products/[slug]/add-to-cart-form";
 import { ProductReviewsSection } from "@/app/products/[slug]/product-reviews-section";
+import { ProductGallery } from "@/app/components/storefront/product-gallery";
+import { BrewingGuide } from "@/app/components/storefront/brewing-guide";
+import { PeopleAlsoBought } from "@/app/components/storefront/people-also-bought";
+import { NewsletterSignup } from "@/app/components/newsletter-signup";
+import type { ProductCardData } from "@/app/components/product-card";
+import { formatMoney } from "@/lib/money";
 import { isValidLocale, getTranslations, createT } from "@/lib/i18n";
 import type { Metadata } from "next";
 import {
@@ -206,7 +211,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
     (b) => b.productId === product.id || b.productId === null,
   );
   const currencySymbol = product.currency === "EUR" ? "€" : product.currency;
-  const formatMoney = (amount: number) => (Math.round(amount * 100) / 100).toFixed(2);
+  const formatAmount = (amount: number) => (Math.round(amount * 100) / 100).toFixed(2);
 
   const reviewList = reviews.map((r) => ({
     id: r.id,
@@ -223,127 +228,136 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   const prefix = `/${locale}`;
 
+  const relatedRaw = await prisma.product.findMany({
+    where: {
+      active: true,
+      archived: false,
+      isDraft: false,
+      id: { not: product.id },
+    },
+    take: 8,
+    orderBy: [{ isBestseller: "desc" }, { name: "asc" }],
+    include: {
+      category: { select: { slug: true } },
+      images: { orderBy: { position: "asc" }, take: 1 },
+      variants: { include: { inventoryItems: true } },
+    },
+  });
+  const sameCategory = relatedRaw.filter((item) => item.category?.slug === product.category?.slug);
+  const relatedPool = [...sameCategory, ...relatedRaw.filter((item) => item.category?.slug !== product.category?.slug)].slice(0, 2);
+  const relatedCards: ProductCardData[] = relatedPool.map((item) => {
+    const description =
+      locale === "lv"
+        ? item.descriptionLv ?? item.descriptionEn ?? item.description
+        : item.descriptionEn ?? item.descriptionLv ?? item.description;
+    return {
+      id: item.id,
+      slug: item.slug,
+      name: item.name,
+      price: Number(item.price),
+      bottleDeposit: item.bottleDeposit != null ? Number(item.bottleDeposit) : 0,
+      currency: item.currency,
+      imageUrl: item.images[0]?.url ?? null,
+      imageAlt: item.images[0]?.altText ?? item.name,
+      categorySlug: item.category?.slug ?? null,
+      weight: item.weight,
+      quantityLeft: onHandFromVariants(stockBySlug, item),
+      stockLocation: item.stockLocation,
+      description,
+      brand: item.brand,
+      origin: item.origin,
+    };
+  });
+
   return (
-    <div className="min-h-screen bg-white text-gray-900">
+    <div className="min-h-screen bg-cream text-forest">
       <SiteHeader user={user ? { isAdmin: hasAdminAccess(user) } : null} locale={locale} />
 
-      <main className="mx-auto w-full max-w-7xl px-3 py-8 max-lg:max-w-none sm:px-6 sm:py-10 lg:px-8">
-        <nav aria-label="Breadcrumb" className="mb-6 text-sm text-gray-500">
-          <Link href={prefix} className="hover:text-black">{t("common.home")}</Link>
-          <span className="mx-1">/</span>
-          <Link href={`${prefix}/products`} className="hover:text-black">{t("product.shop")}</Link>
-          <span className="mx-1">/</span>
-          <span className="text-gray-900">{product.name}</span>
+      <section className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-6 py-6 lg:gap-8 lg:px-16 lg:py-10">
+        <nav aria-label="Breadcrumb" className="text-[11px] text-muted lg:text-[12px]">
+          <Link href={prefix} className="store-link">{t("common.home")}</Link>
+          <span>{"  /  "}</span>
+          <Link href={`${prefix}/products`} className="store-link">{t("product.shop")}</Link>
+          <span>{"  /  "}</span>
+          <span>{product.name}</span>
         </nav>
 
-        <div className="flex flex-col gap-8 lg:flex-row lg:gap-12">
-          <div className="flex-1">
-            <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-gray-50">
-              {primaryImage ? (
-                <Image
-                  src={primaryImage.url}
-                  alt={primaryImageAlt}
-                  fill
-                  className="object-contain"
-                  sizes="(max-width: 1024px) 100vw, 50vw"
-                  priority
-                  unoptimized
-                  style={{
-                    objectPosition: `${Math.round(primaryImage.focalX * 100)}% ${Math.round(primaryImage.focalY * 100)}%`,
-                    transform: typeof (primaryImage as any).zoom === "number" && (primaryImage as any).zoom !== 1 ? `scale(${(primaryImage as any).zoom})` : undefined,
-                  }}
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center text-gray-400">{t("product.productImage")}</div>
-              )}
-              {soldOut && (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-                  <span className="rounded-full bg-black px-6 py-3 text-sm font-semibold uppercase tracking-wide text-white">{t("product.soldOut")}</span>
-                </div>
-              )}
-            </div>
-            {product.images.length > 1 && (
-              <div className="mt-4 flex gap-3 overflow-x-auto pb-2">
-                {product.images.map((image) => (
-                  <div
-                    key={image.id}
-                    className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-gray-200 bg-gray-50"
-                  >
-                    <Image
-                      src={image.url}
-                      alt={thumbAlt(image.altText)}
-                      fill
-                      className="object-contain"
-                      sizes="80px"
-                      unoptimized
-                    />
-                  </div>
-                ))}
-              </div>
-            )}
+        <div className="flex flex-col gap-[30px] lg:flex-row lg:gap-[72px]">
+          <div className="lg:w-[620px] lg:shrink-0">
+            <ProductGallery
+              images={product.images.map((image) => ({
+                id: image.id,
+                url: image.url,
+                alt: image.id === primaryImage?.id ? primaryImageAlt : thumbAlt(image.altText),
+                focalX: image.focalX,
+                focalY: image.focalY,
+                zoom: image.zoom,
+              }))}
+              emptyLabel={t("product.productImage")}
+              soldOutLabel={soldOut ? t("product.soldOut") : null}
+            />
           </div>
 
-          <div className="lg:max-w-[420px] lg:flex-shrink-0">
-            {product.brand && (
-              <p className="text-xs font-semibold uppercase tracking-widest text-gray-500">{product.brand}</p>
-            )}
-            <h1 className="mt-1 text-2xl font-bold uppercase tracking-wide text-black sm:text-3xl">
+          <div className="flex min-w-0 flex-1 flex-col gap-[22px] lg:gap-[25px]">
+            <p className="eyebrow text-forest">{(product.brand || product.category?.slug || t("landing.yerbaMate")).replace(/-/g, " ")}</p>
+            <h1 className="font-display text-[50px] font-medium leading-[1.03] text-forest lg:text-[70px]">
               {product.name}
             </h1>
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <div>
-                <p className="text-xl font-semibold text-black">{product.currency} {price.toFixed(2)}</p>
-                {bottleDeposit > 0 && (
-                  <p className="text-sm text-gray-500">
-                    + {product.currency} {bottleDeposit.toFixed(2)} {t("product.bottleDeposit")}
-                  </p>
-                )}
-              </div>
-              {!soldOut && (
-                <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-600">
-                  {stockLabel === "in_stock" ? t("product.inStock") : t("product.getIn57Days")}
-                  {stockLabel === "in_stock" && quantityLeft > 0 && quantityLeft <= 20 && ` (${quantityLeft})`}
-                </span>
-              )}
+            {product.origin ? (
+              <p className="text-[16px] text-forest lg:text-[18px]">{product.origin}</p>
+            ) : null}
+            <p className="text-[16px] leading-[1.55] text-muted">
+              {yerbaLead
+                ? yerbaLead
+                : (localizedDescription ?? t("product.noDescription")).slice(0, 220)}
+            </p>
+            <div className="flex items-baseline gap-[18px]">
+              <p className="text-[28px] leading-[1.55] text-forest">{formatMoney(price, product.currency)}</p>
+              {product.weight ? <p className="text-[13px] text-muted">{product.weight}</p> : null}
             </div>
-            {product.weight && (
-              <p className="mt-1 text-sm text-gray-500">{product.weight}</p>
-            )}
-            {product.origin && (
-              <p className="mt-2 text-xs text-gray-500">{t("product.origin")}: {product.origin}</p>
+            {bottleDeposit > 0 ? (
+              <p className="text-[12px] text-muted">
+                + {formatMoney(bottleDeposit, product.currency)} {t("product.bottleDeposit")}
+              </p>
+            ) : null}
+            {!soldOut ? (
+              <p className="text-[12px] text-muted">
+                {stockLabel === "in_stock" ? t("product.inStock") : t("product.getIn57Days")}
+                {stockLabel === "in_stock" && quantityLeft > 0 && quantityLeft <= 20
+                  ? ` · ${t("product.onlyLeftInStock", { count: quantityLeft })}`
+                  : ""}
+              </p>
+            ) : (
+              <p className="text-[12px] text-muted">{t("product.soldOut")}</p>
             )}
 
-            {productBundles.length > 0 && (
-              <div className="mt-6 space-y-3">
-                <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">{t("product.offers")}</p>
-                {productBundles.map((bundle) => (
-                  (() => {
-                    const percent = Number(bundle.discountPercent);
-                    const qty = bundle.minQuantity;
-                    const savings = (price * qty * percent) / 100;
-                    return (
-                  <div
-                    key={bundle.id}
-                    className="flex items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-4 py-3"
-                  >
-                    <span className="text-sm font-bold text-black">
-                      {t("product.buySaveExact", {
-                        min: qty,
-                        currency: currencySymbol,
-                        amount: formatMoney(savings),
-                      })}
-                    </span>
-                    {bundle.description && (
-                      <span className="text-xs text-gray-500">{bundle.description}</span>
-                    )}
-                  </div>
-                    );
-                  })()
-                ))}
+            {product.weight ? (
+              <div className="flex flex-col gap-2">
+                <p className="text-[10px] tracking-[1.4px] text-forest uppercase">{t("design.chooseSize")}</p>
+                <div className="flex items-center justify-between border border-forest px-[18px] py-3.5 text-[14px]">
+                  <span>{product.weight}</span>
+                  <span className="text-[12px] text-muted">{t("design.selected")}</span>
+                </div>
               </div>
-            )}
+            ) : null}
 
-            {!soldOut && (
+            {productBundles.length > 0 ? (
+              <div className="flex flex-col gap-2">
+                <p className="text-[10px] tracking-[1.4px] text-forest uppercase">{t("product.offers")}</p>
+                {productBundles.map((bundle) => {
+                  const percent = Number(bundle.discountPercent);
+                  const qty = bundle.minQuantity;
+                  const savings = (price * qty * percent) / 100;
+                  return (
+                    <p key={bundle.id} className="text-[14px] text-forest">
+                      {t("product.buySaveExact", { min: qty, currency: currencySymbol, amount: formatAmount(savings) })}
+                    </p>
+                  );
+                })}
+              </div>
+            ) : null}
+
+            {!soldOut ? (
               <AddToCartForm
                 productId={product.id}
                 productName={product.name}
@@ -351,36 +365,53 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 price={payPrice}
                 currency={product.currency}
               />
-            )}
+            ) : null}
 
-            <p className="mt-6 text-xs text-gray-500">
-              {t("product.shipsIn12Days")}
-            </p>
+            <p className="text-[12px] text-muted">{t("design.shippingNote")}</p>
+            <p className="text-[12px] text-muted">{t("product.shipsIn12Days")}</p>
+
+            <div className="border-b border-border-divider py-[18px]">
+              <h2 className="font-display text-[25px] font-medium leading-[1.03] text-forest">{t("design.storyTitle")}</h2>
+              <p className="mt-3 whitespace-pre-line text-[14px] leading-[1.6] text-muted">
+                {localizedDescription ?? t("product.noDescription")}
+              </p>
+            </div>
+            <Link href={`${prefix}/shipping-policy`} className="store-link flex items-center justify-between border-b border-border-divider py-3 text-[14px] text-forest">
+              <span>{t("design.shippingReturns")}</span>
+              <span className="text-[19px]" aria-hidden>↗</span>
+            </Link>
           </div>
         </div>
+      </section>
 
-        <section className="mt-12 border-t border-gray-200 pt-10">
-          <h2 className="text-lg font-bold uppercase tracking-wide text-black">{t("product.productDetails")}</h2>
-          <div className="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-6">
-            {yerbaLead ? (
-              <p className="mb-3 text-sm font-semibold leading-relaxed text-gray-900">{yerbaLead}</p>
-            ) : null}
-            <p className="whitespace-pre-line text-sm leading-relaxed text-gray-700">
-              {localizedDescription ?? t("product.noDescription")}
-            </p>
+      <BrewingGuide locale={locale} tone="sage" />
+      <PeopleAlsoBought locale={locale} products={relatedCards} />
+
+      <section className="bg-cream">
+        <div className="mx-auto w-full max-w-[1440px] px-6 py-12 lg:px-16">
+          <ProductReviewsSection
+            productId={product.id}
+            productName={product.name}
+            initialReviews={reviewList}
+            initialAverage={reviewAverage}
+            initialCount={reviewList.length}
+            defaultAuthorEmail={user?.email}
+            defaultAuthorName={user?.name}
+          />
+        </div>
+      </section>
+
+      <section className="bg-terracotta text-cream">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-6 py-11 lg:flex-row lg:items-center lg:gap-[90px] lg:px-16 lg:py-[62px]">
+          <div className="flex flex-1 flex-col gap-4">
+            <p className="text-[10px] leading-[1.5] tracking-[2px] uppercase">{t("design.newsEyebrow")}</p>
+            <h2 className="font-display text-[40px] font-medium leading-[1.05] lg:text-[51px]">{t("design.newsTitle")}</h2>
+            <p className="text-[14px] leading-[1.55]">{t("design.newsBody")}</p>
           </div>
-        </section>
+          <NewsletterSignup variant="band" />
+        </div>
+      </section>
 
-        <ProductReviewsSection
-          productId={product.id}
-          productName={product.name}
-          initialReviews={reviewList}
-          initialAverage={reviewAverage}
-          initialCount={reviewList.length}
-          defaultAuthorEmail={user?.email}
-          defaultAuthorName={user?.name}
-        />
-      </main>
       <Footer locale={locale} />
     </div>
   );
