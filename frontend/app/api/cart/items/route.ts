@@ -54,7 +54,10 @@ export async function POST(request: Request) {
 
   const product = await prisma.product.findUnique({
     where: { id: productId },
-    include: { variants: { include: { inventoryItems: true } } },
+    include: {
+      variants: { include: { inventoryItems: true } },
+      images: { orderBy: { position: "asc" }, take: 1 },
+    },
   });
 
   if (!product || !product.active || product.archived) {
@@ -142,6 +145,10 @@ export async function POST(request: Request) {
       productName: product.name,
       quantity,
       cartItemCount,
+      imageUrl: product.images[0]?.url ?? null,
+      weight: product.weight,
+      price: Number(product.price),
+      currency: product.currency,
     });
   }
 

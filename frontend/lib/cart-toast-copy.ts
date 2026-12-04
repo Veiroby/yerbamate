@@ -11,7 +11,9 @@ function dictForPath(pathname: string): Dict {
 /** Resolves locale prefix and cart toast strings from the current URL (client-only for pathname). */
 export function getAddToCartToastCopy(pathname?: string): {
   title: string;
-  viewCart: string;
+  viewBag: string;
+  continueShopping: string;
+  close: string;
   addError: string;
   cartHref: string;
 } {
@@ -22,8 +24,10 @@ export function getAddToCartToastCopy(pathname?: string): {
   const prefix = m ? `/${m[1]}` : "/en";
 
   return {
-    title: dict["cart.addedToCartTitle"] ?? "Added to cart",
-    viewCart: dict["cart.viewCartCta"] ?? "View cart",
+    title: dict["cart.addedToBagTitle"] ?? dict["cart.addedToCartTitle"] ?? "Added to bag",
+    viewBag: dict["cart.viewBag"] ?? dict["cart.viewCartCta"] ?? "View bag",
+    continueShopping: dict["cart.continueShopping"] ?? "Continue shopping",
+    close: dict["common.close"] ?? "Close",
     addError: dict["cart.addToCartError"] ?? "Could not add this item to your cart.",
     cartHref: `${prefix}/cart`,
   };
