@@ -7,6 +7,11 @@ import {
   DPD_PARCEL_MACHINE_METHOD_ID,
   getDpdPickupPointById,
 } from "@/lib/shipping/dpd";
+import {
+  LOCAL_PICKUP_METHOD_ID,
+  localPickupOrderAddress,
+} from "@/lib/shipping/local-pickup";
+import { getShippingSettings } from "@/lib/shipping/settings";
 import { stripe } from "@/lib/stripe";
 
 function getSiteOrigin(request: Request): string {
@@ -78,6 +83,7 @@ export async function POST(request: Request) {
   const discountCodeInput = formData.get("discountCode")?.toString() || null;
 
   const isDpdParcelMachine = shippingOptionId === DPD_PARCEL_MACHINE_METHOD_ID;
+  const isLocalPickup = shippingOptionId === LOCAL_PICKUP_METHOD_ID;
 
   if (isDpdParcelMachine && !dpdPickupPointId) {
     return NextResponse.json(
@@ -102,7 +108,7 @@ export async function POST(request: Request) {
     }
   }
 
-  if (!isDpdParcelMachine && (!addressLine1 || !city || !postalCode)) {
+  if (!isDpdParcelMachine && !isLocalPickup && (!addressLine1 || !city || !postalCode)) {
     return NextResponse.json(
       { error: "Missing required address fields" },
       { status: 400 },
@@ -189,9 +195,22 @@ export async function POST(request: Request) {
     country: string;
     dpdPickupPointId?: string;
     dpdPickupPointName?: string;
+    localPickup?: boolean;
   };
 
-  if (isDpdParcelMachine && dpdPickupPointId) {
+  if (isLocalPickup) {
+    const pickupAddress = localPickupOrderAddress(
+      name,
+      (await getShippingSettings()).localPickup,
+    );
+    if (!pickupAddress) {
+      return NextResponse.json(
+        { error: "Local pickup is not available" },
+        { status: 400 },
+      );
+    }
+    shippingAddress = pickupAddress;
+  } else if (isDpdParcelMachine && dpdPickupPointId) {
     const point = getDpdPickupPointById(country, dpdPickupPointId);
     if (!point) {
       return NextResponse.json(

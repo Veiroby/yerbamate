@@ -3,6 +3,10 @@ import {
   DPD_PARCEL_MACHINE_METHOD_ID,
   isDpdAvailableForCountry,
 } from "./dpd";
+import {
+  LOCAL_PICKUP_METHOD_ID,
+  formatLocalPickupAddress,
+} from "./local-pickup";
 import { getShippingSettings } from "./settings";
 
 type Destination = {
@@ -18,6 +22,8 @@ export type ShippingOption = {
   name: string;
   amount: number;
   estimatedDays?: number | null;
+  pickupAddress?: string | null;
+  instructions?: string | null;
 };
 
 export async function getAvailableShippingMethods(
@@ -89,6 +95,18 @@ export async function getAvailableShippingMethods(
       name: "Standard shipping",
       amount: freeShippingApplies ? 0 : 5,
       estimatedDays: 5,
+    });
+  }
+
+  const pickup = settings.localPickup;
+  if (pickup.enabled && pickup.address.trim()) {
+    options.push({
+      id: LOCAL_PICKUP_METHOD_ID,
+      name: pickup.name.trim() || "Local pickup",
+      amount: pickup.price,
+      estimatedDays: null,
+      pickupAddress: formatLocalPickupAddress(pickup),
+      instructions: pickup.instructions || null,
     });
   }
 

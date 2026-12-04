@@ -7,6 +7,10 @@ import { calculateShippingForOrder } from "@/lib/shipping/service";
 import { SiteHeader } from "@/app/components/site-header";
 import { SiteFooter } from "@/app/components/site-footer";
 import { CheckoutForm } from "./checkout-form";
+import {
+  CheckoutShippingTotal,
+  ShippingSelectionProvider,
+} from "./shipping-selection";
 
 async function getCartWithItems() {
   const sessionId = (await cookies()).get("cart_session_id")?.value;
@@ -75,7 +79,6 @@ export default async function CheckoutPage({ searchParams }: CheckoutPageProps) 
     }
   }
 
-  const estimatedTotal = subtotal - discountAmount + shipping.amount;
   const currency = items[0]?.product?.currency ?? "EUR";
 
   return (
@@ -108,6 +111,7 @@ export default async function CheckoutPage({ searchParams }: CheckoutPageProps) 
             before checking out.
           </div>
         ) : (
+          <ShippingSelectionProvider initialAmount={shipping.amount ?? 0}>
           <div className="grid gap-8 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1.1fr)]">
             <CheckoutForm
               currency={currency}
@@ -152,36 +156,15 @@ export default async function CheckoutPage({ searchParams }: CheckoutPageProps) 
                   </div>
                 ))}
               </div>
-              <dl className="space-y-1 text-sm">
-                <div className="flex justify-between">
-                  <dt className="text-zinc-500">Subtotal</dt>
-                  <dd className="font-medium">
-                    {currency} {subtotal.toFixed(2)}
-                  </dd>
-                </div>
-                {appliedDiscountCode && discountAmount > 0 && (
-                  <div className="flex justify-between text-emerald-700">
-                    <dt>Discount ({appliedDiscountCode})</dt>
-                    <dd className="font-medium">
-                      -{currency} {discountAmount.toFixed(2)}
-                    </dd>
-                  </div>
-                )}
-                <div className="flex justify-between">
-                  <dt className="text-zinc-500">Shipping</dt>
-                  <dd className="font-medium">
-                    {currency} {(shipping.amount ?? 0).toFixed(2)}
-                  </dd>
-                </div>
-                <div className="flex justify-between border-t pt-2">
-                  <dt className="text-zinc-800">Estimated total</dt>
-                  <dd className="text-base font-semibold text-zinc-900">
-                    {currency} {estimatedTotal.toFixed(2)}
-                  </dd>
-                </div>
-              </dl>
+              <CheckoutShippingTotal
+                currency={currency}
+                subtotal={subtotal}
+                discountAmount={discountAmount}
+                discountCode={appliedDiscountCode}
+              />
             </section>
           </div>
+          </ShippingSelectionProvider>
         )}
       </main>
       <SiteFooter />
