@@ -200,7 +200,7 @@ export default async function HomePage({ params }: Props) {
 
         <TestimonialsSection testimonials={testimonials as unknown as Testimonial[]} />
 
-        <InstagramGridSection username="yerbatealatvia" title={locale === "lv" ? "Instagram" : "Instagram"} />
+        <InstagramGridSection username="yerbatealatvia" title="Instagram" locale={locale} />
 
         <BrandPartners />
 

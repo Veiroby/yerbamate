@@ -5,14 +5,16 @@ type Props = {
   username: string;
 };
 
-function proxyInstagramImageUrl(src: string): string {
+/** Locally cached images (/instagram-feed/...) are served directly; remote CDN URLs go through the proxy. */
+function imageSrc(src: string): string {
+  if (src.startsWith("/")) return src;
   return `/api/instagram/media-proxy?url=${encodeURIComponent(src)}`;
 }
 
 export function InstagramMediaGrid({ media, username }: Props) {
   return (
-    <div className="grid grid-cols-3 gap-px bg-gray-200 sm:gap-0.5 sm:bg-gray-100">
-      {media.slice(0, 9).map((m) => {
+    <div className="grid grid-cols-3 gap-0.5">
+      {media.slice(0, 12).map((m) => {
         const src =
           (m.media_type === "VIDEO" ? m.thumbnail_url : m.media_url) ??
           m.media_url ??
@@ -33,7 +35,7 @@ export function InstagramMediaGrid({ media, username }: Props) {
             {src ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
-                src={proxyInstagramImageUrl(src)}
+                src={imageSrc(src)}
                 alt={m.caption ? m.caption.slice(0, 120) : "Instagram post"}
                 loading="lazy"
                 decoding="async"
