@@ -525,5 +525,13 @@
   "home.sections.more.title": "Dzērieni un citi",
   "home.sections.viewAll": "Skatīt visus",
   "home.sections.previous": "Iepriekšējais produkts",
-  "home.sections.next": "Nākamais produkts"
+  "home.sections.next": "Nākamais produkts",
+  "home.carousel.add": "Pievienot grozam",
+  "home.carousel.added": "Pievienots ✓",
+  "home.carousel.label": "Produktu karuselis",
+  "home.carousel.role": "karuselis",
+  "home.carousel.slide": "Rādīt",
+  "home.carousel.position": "Karuseļa pozīcija",
+  "home.carousel.bestseller": "Populārākais",
+  "home.carousel.addedLive": "{name} pievienots grozam."
 }

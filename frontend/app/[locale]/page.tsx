@@ -6,7 +6,9 @@ import { SiteHeader } from "@/app/components/site-header";
 import { Footer } from "@/app/components/landing/Footer";
 import { InstagramGridSection } from "@/app/components/landing/InstagramGridSection";
 import { ProductCard, type ProductCardData } from "@/app/components/product-card";
-import { StackedProductCarousel } from "@/app/components/storefront/stacked-product-carousel";
+import { HomeProductDeck, type CarouselProduct, type CarouselTone } from "@/app/components/home/StackedCarousel";
+import { prisma } from "@/lib/db";
+import { formatMoney } from "@/lib/money";
 import { BrewingGuide } from "@/app/components/storefront/brewing-guide";
 import { NewsletterBand } from "@/app/components/storefront/newsletter-band";
 import { getInstagramUsername } from "@/lib/instagram";
@@ -39,6 +41,41 @@ function productQuantityLeft(p: HomeCarouselProduct, stockBySlug: Map<string, nu
     0,
   );
   return storefrontOnHand(stockBySlug, p.slug, p.stockLocation, local);
+}
+
+const CARD_TONES: CarouselTone[] = ["warm", "sun", "sand", "rose", "citrus", "leaf", "deep", "amber"];
+
+function plainText(value: string | null | undefined): string {
+  return (value ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function toCarousel(
+  p: HomeCarouselProduct,
+  locale: Locale,
+  stockBySlug: Map<string, number>,
+  prefix: string,
+  index: number,
+  badgeLabel: string,
+  featuredIds: Set<string>,
+): CarouselProduct {
+  const loc: "lv" | "en" = locale === "en" ? "en" : "lv";
+  const description = plainText(
+    loc === "lv" ? p.descriptionLv ?? p.descriptionEn ?? p.description : p.descriptionEn ?? p.descriptionLv ?? p.description,
+  );
+  const meta = [p.weight?.trim(), (p.origin || p.category?.name || "").trim()].filter(Boolean).join(" · ");
+  return {
+    id: p.id,
+    name: p.name,
+    meta: meta || undefined,
+    description,
+    price: formatMoney(Number(p.price), p.currency),
+    image: p.images[0]?.url ?? "",
+    imageAlt: productListingImageAlt(loc, p.category?.slug ?? null, p.name, p.images[0]?.altText ?? null),
+    badge: p.isBestseller || featuredIds.has(p.id) ? badgeLabel : undefined,
+    tone: CARD_TONES[index % CARD_TONES.length],
+    href: `${prefix}/products/${encodeURIComponent(p.slug)}`,
+    purchasable: productQuantityLeft(p, stockBySlug) > 0,
+  };
 }
 
 function toCard(p: HomeCarouselProduct, locale: Locale, stockBySlug: Map<string, number>): ProductCardData {
@@ -115,38 +152,61 @@ export default async function HomePage({ params }: Props) {
   const { locale: localeParam } = await params;
   const locale = (localeParam === "lv" || localeParam === "en" ? localeParam : "lv") as Locale;
 
-  const [user, translations, decks, stockBySlug, instagramFeed] = await Promise.all([
+  const [user, translations, decks, stockBySlug, instagramFeed, settings] = await Promise.all([
     getCurrentUser(),
     getTranslations(locale),
     getHomeDeckProducts(),
     getInventoryStockBySlug(),
     readCachedInstagramFeed(),
+    prisma.siteSettings.findUnique({ where: { id: "default" }, select: { homePromoProductIds: true } }),
   ]);
   const t = createT(translations);
   const prefix = `/${locale}`;
+  const featuredIds = new Set((settings?.homePromoProductIds ?? []).filter(Boolean));
+  const badgeLabel = t("home.carousel.bestseller");
+  const carouselLabels = {
+    previous: t("home.sections.previous"),
+    next: t("home.sections.next"),
+    addToCart: t("home.carousel.add"),
+    added: t("home.carousel.added"),
+    carousel: t("home.carousel.label"),
+    slide: t("home.carousel.slide"),
+    role: t("home.carousel.role"),
+    position: t("home.carousel.position"),
+    addedLive: t("home.carousel.addedLive"),
+    soldOut: t("product.soldOut"),
+  };
   const sections = [
     {
       key: "yerba",
       eyebrow: t("home.sections.yerba.eyebrow"),
       title: t("home.sections.yerba.title"),
       href: `${prefix}/yerba-mate`,
-      products: decks.yerba.map((product) => toCard(product, locale, stockBySlug)),
+      products: decks.yerba,
     },
     {
       key: "gourds",
       eyebrow: t("home.sections.gourds.eyebrow"),
       title: t("home.sections.gourds.title"),
       href: `${prefix}/mate-gourds`,
-      products: decks.gourds.map((product) => toCard(product, locale, stockBySlug)),
+      products: decks.gourds,
     },
     {
       key: "more",
       eyebrow: t("home.sections.more.eyebrow"),
       title: t("home.sections.more.title"),
       href: `${prefix}/products`,
-      products: decks.more.map((product) => toCard(product, locale, stockBySlug)),
+      products: decks.more,
     },
-  ].filter((section) => section.products.length > 0);
+  ]
+    .filter((section) => section.products.length > 0)
+    .map((section) => ({
+      ...section,
+      cards: section.products.map((product) => toCard(product, locale, stockBySlug)),
+      slides: section.products.map((product, index) =>
+        toCarousel(product, locale, stockBySlug, prefix, index, badgeLabel, featuredIds),
+      ),
+    }));
   const heroImage = mediaSrc(t("design.heroImage"), "/images/hero-roberts-lifestyle.jpg");
   const heroImageMobile = mediaSrc(t("design.heroImageMobile"), heroImage);
   const rootLines = `${t("design.rootsLine1")}\n${t("design.rootsLine2")}`
@@ -191,14 +251,10 @@ export default async function HomePage({ params }: Props) {
                 </Link>
               </div>
               <div className="md:hidden">
-                <StackedProductCarousel
-                  products={section.products}
-                  previousLabel={t("home.sections.previous")}
-                  nextLabel={t("home.sections.next")}
-                />
+                <HomeProductDeck products={section.slides} labels={carouselLabels} />
               </div>
               <div className="hidden md:grid md:grid-cols-2 md:gap-x-6 md:gap-y-12 lg:grid-cols-3 lg:gap-x-8">
-                {section.products.map((product) => (
+                {section.cards.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
               </div>

@@ -525,5 +525,13 @@
   "home.sections.more.title": "Drinks & more",
   "home.sections.viewAll": "View all",
   "home.sections.previous": "Previous product",
-  "home.sections.next": "Next product"
+  "home.sections.next": "Next product",
+  "home.carousel.add": "Add to bag",
+  "home.carousel.added": "Added ✓",
+  "home.carousel.label": "Product carousel",
+  "home.carousel.role": "carousel",
+  "home.carousel.slide": "Show",
+  "home.carousel.position": "Carousel position",
+  "home.carousel.bestseller": "Bestseller",
+  "home.carousel.addedLive": "{name} added to your bag."
 }
