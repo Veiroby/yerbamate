@@ -8,7 +8,7 @@ import { sortCatalogProducts } from "@/lib/catalog-sort";
 import { getInventoryStockBySlug, storefrontOnHand } from "@/lib/shelf-stock";
 
 const CAROUSEL_INCLUDE = {
-  category: { select: { slug: true } },
+  category: { select: { slug: true, name: true } },
   images: { orderBy: { position: "asc" as const }, take: 1 },
   variants: { include: { inventoryItems: true } },
 } satisfies Prisma.ProductInclude;
