@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { useCart } from "@/lib/cart-context";
 import { formatMoney } from "@/lib/money";
 import styles from "./StackedCarousel.module.css";
+import { contentAttrs } from "@/lib/content-attrs";
 
 export type CarouselTone =
   | "warm"
@@ -384,7 +385,11 @@ export default function StackedCarousel({
               }}
             >
               <div className={styles.cardMedia}>
-                {product.badge ? <span className={styles.chip}>{product.badge}</span> : null}
+                {product.badge ? (
+                  <span className={styles.chip} {...contentAttrs("home.carousel.bestseller", "home.carousel.bestseller", product.badge)}>
+                    {product.badge}
+                  </span>
+                ) : null}
                 {product.image ? (
                   <div className={styles.mediaFrame}>
                     <Image
@@ -435,7 +440,9 @@ export default function StackedCarousel({
                     }}
                   >
                     {added ? <CheckIcon /> : <CartIcon />}
-                    <span>{added ? L.added : soldOut ? L.soldOut : L.addToCart}</span>
+                    <span {...contentAttrs("home.carousel.add", "home.carousel.add", L.addToCart)}>
+                      {added ? L.added : soldOut ? L.soldOut : L.addToCart}
+                    </span>
                   </button>
                 </div>
               </div>

@@ -21,6 +21,8 @@ export async function saveTranslationOverride(
     update: { value: trimmed },
   });
   revalidatePath("/admin/languages");
+  revalidatePath("/", "layout");
+  if (locale === "en" || locale === "lv") revalidatePath(`/${locale}`, "layout");
 }
 
 export async function resetTranslationOverride(key: string, locale: string) {
@@ -34,4 +36,6 @@ export async function resetTranslationOverride(key: string, locale: string) {
     locale,
   });
   revalidatePath("/admin/languages");
+  revalidatePath("/", "layout");
+  if (locale === "en" || locale === "lv") revalidatePath(`/${locale}`, "layout");
 }

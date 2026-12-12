@@ -109,6 +109,14 @@ function IconLanguage({ className }: { className?: string }) {
     </svg>
   );
 }
+function IconPencil({ className }: { className?: string }) {
+  return (
+    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
+      <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 7.125L16.875 4.5" />
+    </svg>
+  );
+}
 function IconAcademicCap({ className }: { className?: string }) {
   return (
     <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -147,6 +155,7 @@ const navGroups = [
       { href: "/admin/blog", label: "Blog posts", icon: IconAcademicCap },
       { href: "/admin/discounts", label: "Discounts", icon: IconTag },
       { href: "/admin/main-page", label: "Online store", icon: IconHome },
+      { href: "/admin/content", label: "Page content", icon: IconPencil },
       { href: "/admin/privacy", label: "Policies", icon: IconDocument },
       { href: "/admin/languages", label: "Languages", icon: IconLanguage },
     ],

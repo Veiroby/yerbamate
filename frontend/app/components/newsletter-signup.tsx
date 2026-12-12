@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useTranslation } from "@/lib/translation-context";
+import { contentAttrs } from "@/lib/content-attrs";
 
 type Variant = "default" | "dark" | "band";
 
@@ -56,12 +57,25 @@ export function NewsletterSignup({ variant = "default" }: { variant?: Variant })
             disabled={status === "loading"}
             required
             className="min-h-12 min-w-0 flex-1 bg-transparent text-[14px] text-cream outline-none placeholder:text-cream/80 disabled:opacity-60"
+            {...contentAttrs("news.placeholder", "newsletter.placeholderDark", t("newsletter.placeholderDark"), {
+              attr: "placeholder",
+            })}
           />
           <button type="submit" disabled={status === "loading"} className="shrink-0 text-[13px] text-cream disabled:opacity-60 lg:text-[14px]">
-            {status === "loading" ? "…" : `${t("design.newsCta")}  ↗`}
+            {status === "loading" ? "…" : (
+              <>
+                <span {...contentAttrs("news.cta", "design.newsCta", t("design.newsCta"))}>{t("design.newsCta")}</span>
+                {"  ↗"}
+              </>
+            )}
           </button>
         </div>
-        <p className="text-[11px] leading-[1.5] text-cream lg:text-[10px]">{t("design.newsLegal")}</p>
+        <p
+          className="text-[11px] leading-[1.5] text-cream lg:text-[10px]"
+          {...contentAttrs("news.legal", "design.newsLegal", t("design.newsLegal"), { multiline: true })}
+        >
+          {t("design.newsLegal")}
+        </p>
         {message ? (
           <p className={`text-[13px] ${status === "error" ? "text-cream underline" : "text-cream"}`}>{message}</p>
         ) : null}

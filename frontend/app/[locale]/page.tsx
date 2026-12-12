@@ -18,6 +18,8 @@ import { readCachedInstagramFeed } from "@/lib/instagram-feed";
 import type { Metadata } from "next";
 import type { Locale } from "@/lib/i18n";
 import { getTranslations, createT, isValidLocale } from "@/lib/i18n";
+import { contentAttrs } from "@/lib/content-attrs";
+import { contentHref } from "@/lib/content-href";
 import { productListingImageAlt } from "@/lib/seo-yerba";
 import { getHomeDeckProducts, type HomeCarouselProduct } from "@/lib/home-carousel-products";
 import { getInventoryStockBySlug, storefrontOnHand } from "@/lib/shelf-stock";
@@ -179,23 +181,44 @@ export default async function HomePage({ params }: Props) {
   const sections = [
     {
       key: "yerba",
+      eyebrowId: "home.yerba.eyebrow",
+      eyebrowKey: "home.sections.yerba.eyebrow",
+      titleId: "home.yerba.title",
+      titleKey: "home.sections.yerba.title",
+      linkId: "home.yerba.viewAll",
+      hrefKey: "home.sections.yerba.href",
       eyebrow: t("home.sections.yerba.eyebrow"),
       title: t("home.sections.yerba.title"),
-      href: `${prefix}/yerba-mate`,
+      href: contentHref(locale, t("home.sections.yerba.href")),
+      hrefValue: t("home.sections.yerba.href"),
       products: decks.yerba,
     },
     {
       key: "gourds",
+      eyebrowId: "home.gourds.eyebrow",
+      eyebrowKey: "home.sections.gourds.eyebrow",
+      titleId: "home.gourds.title",
+      titleKey: "home.sections.gourds.title",
+      linkId: "home.gourds.viewAll",
+      hrefKey: "home.sections.gourds.href",
       eyebrow: t("home.sections.gourds.eyebrow"),
       title: t("home.sections.gourds.title"),
-      href: `${prefix}/mate-gourds`,
+      href: contentHref(locale, t("home.sections.gourds.href")),
+      hrefValue: t("home.sections.gourds.href"),
       products: decks.gourds,
     },
     {
       key: "more",
+      eyebrowId: "home.more.eyebrow",
+      eyebrowKey: "home.sections.more.eyebrow",
+      titleId: "home.more.title",
+      titleKey: "home.sections.more.title",
+      linkId: "home.more.viewAll",
+      hrefKey: "home.sections.more.href",
       eyebrow: t("home.sections.more.eyebrow"),
       title: t("home.sections.more.title"),
-      href: `${prefix}/products`,
+      href: contentHref(locale, t("home.sections.more.href")),
+      hrefValue: t("home.sections.more.href"),
       products: decks.more,
     },
   ]
@@ -207,12 +230,10 @@ export default async function HomePage({ params }: Props) {
         toCarousel(product, locale, stockBySlug, prefix, index, badgeLabel, featuredIds),
       ),
     }));
-  const heroImage = mediaSrc(t("design.heroImage"), "/images/hero-roberts-lifestyle.jpg");
-  const heroImageMobile = mediaSrc(t("design.heroImageMobile"), heroImage);
-  const rootLines = `${t("design.rootsLine1")}\n${t("design.rootsLine2")}`
-    .split(/\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
+  const heroImageValue = t("design.heroImage");
+  const heroImage = mediaSrc(heroImageValue, "/images/hero-roberts-lifestyle.jpg");
+  const heroImageMobileValue = t("design.heroImageMobile");
+  const heroImageMobile = mediaSrc(heroImageMobileValue, heroImage);
   const rootsImage = mediaSrc(t("design.rootsImage"), "/images/roots-anna-park.jpg");
 
   return (
@@ -227,10 +248,13 @@ export default async function HomePage({ params }: Props) {
           eyebrow={t("hero.eyebrow")}
           subheading={t("hero.subheading")}
           shopLabel={t("hero.shopNow")}
-          shopHref={`${prefix}/products`}
+          shopHref={contentHref(locale, t("hero.shopHref"))}
+          shopHrefValue={t("hero.shopHref")}
           imageAlt={t("hero.imageAlt")}
           imageSrc={heroImage}
+          imageValue={heroImageValue}
           mobileImageSrc={heroImageMobile}
+          mobileImageValue={heroImageMobileValue}
           socialProof={t("hero.socialProof")}
           followersTemplate={t("hero.followersLine")}
           profile={instagramFeed.profile}
@@ -243,11 +267,27 @@ export default async function HomePage({ params }: Props) {
             <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-6 py-12 md:gap-12 md:py-16 lg:px-16 lg:py-[85px]">
               <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                 <div className="flex flex-col gap-3">
-                  <p className="eyebrow text-forest">{section.eyebrow}</p>
-                  <h2 className="font-display text-[42px] font-medium leading-[1.05] text-forest lg:text-[58px]">{section.title}</h2>
+                  <p className="eyebrow text-forest" {...contentAttrs(section.eyebrowId, section.eyebrowKey, section.eyebrow)}>
+                    {section.eyebrow}
+                  </p>
+                  <h2
+                    className="font-display text-[42px] font-medium leading-[1.05] text-forest lg:text-[58px]"
+                    {...contentAttrs(section.titleId, section.titleKey, section.title)}
+                  >
+                    {section.title}
+                  </h2>
                 </div>
-                <Link href={section.href} className="store-link text-[14px] text-forest">
-                  {t("home.sections.viewAll")}  ↗
+                <Link
+                  href={section.href}
+                  className="store-link text-[14px] text-forest"
+                  {...contentAttrs(section.linkId, "home.sections.viewAll", t("home.sections.viewAll"), {
+                    type: "link",
+                    hrefKey: section.hrefKey,
+                    hrefValue: section.hrefValue,
+                  })}
+                >
+                  <span data-content-label>{t("home.sections.viewAll")}</span>
+                  {"  ↗"}
                 </Link>
               </div>
               <div className="md:hidden">
@@ -272,24 +312,37 @@ export default async function HomePage({ params }: Props) {
               unoptimized={!isLocalImage(rootsImage)}
               className="object-cover object-center"
               sizes="(max-width: 1023px) 100vw, 50vw"
+              {...contentAttrs("roots.image", "design.rootsImage", t("design.rootsImage"), { type: "image" })}
             />
           </div>
           <div className="flex flex-col gap-6 bg-forest px-6 py-11 text-cream lg:w-1/2 lg:justify-center lg:gap-[27px] lg:px-[76px] lg:py-[60px]">
-            <p className="text-[11px] leading-[1.6] tracking-[2px] text-eyebrow-dark uppercase">{t("design.rootsEyebrow")}</p>
-            <h2 className="font-display text-[42px] font-medium leading-[1.03] text-cream lg:text-[64px]">
-              {rootLines.map((line, index) => (
-                <span key={line}>
-                  {index > 0 ? <br /> : null}
-                  {line}
-                </span>
-              ))}
-            </h2>
-            <p className="whitespace-pre-line text-[16px] leading-[1.6] text-on-dark">{t("about.intro")}</p>
-            <Link
-              href={`${prefix}/about`}
-              className="store-link inline-flex items-center justify-between gap-[30px] border-b border-[#aab69d] py-2.5 text-[14px] text-cream lg:justify-start"
+            <p
+              className="text-[11px] leading-[1.6] tracking-[2px] text-eyebrow-dark uppercase"
+              {...contentAttrs("roots.eyebrow", "design.rootsEyebrow", t("design.rootsEyebrow"))}
             >
-              <span>{t("design.rootsLink")}</span>
+              {t("design.rootsEyebrow")}
+            </p>
+            <h2 className="font-display text-[42px] font-medium leading-[1.03] text-cream lg:text-[64px]">
+              <span {...contentAttrs("roots.line1", "design.rootsLine1", t("design.rootsLine1"))}>{t("design.rootsLine1")}</span>
+              <br />
+              <span {...contentAttrs("roots.line2", "design.rootsLine2", t("design.rootsLine2"))}>{t("design.rootsLine2")}</span>
+            </h2>
+            <p
+              className="whitespace-pre-line text-[16px] leading-[1.6] text-on-dark"
+              {...contentAttrs("story.intro", "about.intro", t("about.intro"), { multiline: true })}
+            >
+              {t("about.intro")}
+            </p>
+            <Link
+              href={contentHref(locale, t("design.rootsHref"))}
+              className="store-link inline-flex items-center justify-between gap-[30px] border-b border-[#aab69d] py-2.5 text-[14px] text-cream lg:justify-start"
+              {...contentAttrs("roots.link", "design.rootsLink", t("design.rootsLink"), {
+                type: "link",
+                hrefKey: "design.rootsHref",
+                hrefValue: t("design.rootsHref"),
+              })}
+            >
+              <span data-content-label>{t("design.rootsLink")}</span>
               <span className="text-[20px]" aria-hidden>↗</span>
             </Link>
           </div>
@@ -297,7 +350,7 @@ export default async function HomePage({ params }: Props) {
 
         <BrewingGuide locale={locale} />
 
-        <InstagramGridSection username={getInstagramUsername()} title="Instagram" locale={locale} />
+        <InstagramGridSection username={getInstagramUsername()} locale={locale} />
 
         <NewsletterBand locale={locale} />
       </main>

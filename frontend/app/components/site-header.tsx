@@ -8,6 +8,7 @@ import { useTranslation } from "@/lib/translation-context";
 import type { Locale } from "@/lib/locale";
 import { BrandLockup } from "@/app/components/storefront/brand-lockup";
 import { categoryHref, categoryLabel, NAV_CATEGORY_LIMIT, useCategoryNav } from "@/app/components/storefront/category-nav";
+import { contentAttrs } from "@/lib/content-attrs";
 
 type SiteHeaderProps = {
   user: { isAdmin: boolean } | null;
@@ -17,7 +18,7 @@ type SiteHeaderProps = {
 export function SiteHeader({ user, locale }: SiteHeaderProps) {
   const pathname = usePathname();
   const { itemCount } = useCart();
-  const { t } = useTranslation();
+  const { t, translations } = useTranslation();
   const categories = useCategoryNav().slice(0, NAV_CATEGORY_LIMIT);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -50,7 +51,13 @@ export function SiteHeader({ user, locale }: SiteHeaderProps) {
     <header className="bg-cream text-forest">
       <div className="bg-forest px-4 py-[9px] text-center text-cream lg:py-2.5">
         <p className="text-[9px] leading-[1.5] tracking-[1.3px] lg:text-[10px] lg:tracking-[2px]">
-          {t("promo.signUpText")} {t("promo.signUpNow")}
+          <span {...contentAttrs("header.promo", "promo.signUpText", t("promo.signUpText"), { multiline: true })}>
+            {t("promo.signUpText")}
+          </span>
+          {" "}
+          <span {...contentAttrs("header.promoCta", "promo.signUpNow", t("promo.signUpNow"))}>
+            {t("promo.signUpNow")}
+          </span>
         </p>
       </div>
 
@@ -88,10 +95,14 @@ export function SiteHeader({ user, locale }: SiteHeaderProps) {
             </nav>
           </div>
 
-          <BrandLockup href={prefix} navBack={!isHome} label={t("footer.brandName")} />
+          <BrandLockup href={prefix} navBack={!isHome} label={t("footer.brandName")} contentId="header.brand" />
 
           <div className="flex min-h-11 flex-1 items-center justify-end gap-[26px] text-[13px] leading-[1.5]">
-            <Link href={`${prefix}/search`} className="store-link hidden lg:inline">
+            <Link
+              href={`${prefix}/search`}
+              className="store-link hidden lg:inline"
+              {...contentAttrs("header.search", "nav.search", t("nav.search"))}
+            >
               {t("nav.search")}
             </Link>
             {user?.isAdmin ? (
@@ -100,7 +111,9 @@ export function SiteHeader({ user, locale }: SiteHeaderProps) {
               </Link>
             ) : null}
             <Link href={`${prefix}/cart`} className="store-link text-[14px] lg:text-[13px]">
-              {bagLabel}
+              <span {...contentAttrs("header.bag", "design.bag", translations["design.bag"] ?? bagLabel, { template: true })}>
+                {bagLabel}
+              </span>
             </Link>
           </div>
         </div>

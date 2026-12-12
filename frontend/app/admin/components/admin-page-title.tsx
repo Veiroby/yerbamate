@@ -19,6 +19,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/admin/blog": "Blog posts",
   "/admin/discounts": "Discounts",
   "/admin/main-page": "Online store",
+  "/admin/content": "Page content",
   "/admin/privacy": "Policies",
   "/admin/languages": "Languages",
   "/admin/audit-log": "Audit log",

@@ -4,6 +4,7 @@ import { SiteHeader } from "@/app/components/site-header";
 import { Footer } from "@/app/components/landing/Footer";
 import { ContactForm } from "@/app/contact/contact-form";
 import { isValidLocale, getTranslations, createT } from "@/lib/i18n";
+import { contentAttrs } from "@/lib/content-attrs";
 import type { Metadata } from "next";
 
 type Props = {
@@ -61,13 +62,22 @@ export default async function ContactPage({ params }: Props) {
       <SiteHeader user={user ? { isAdmin: hasAdminAccess(user) } : null} locale={locale} />
 
       <main className="mx-auto w-full max-w-3xl px-3 py-16 max-lg:max-w-none sm:px-6 lg:px-8">
-        <h1 className="mb-2 text-3xl font-bold tracking-tight text-black sm:text-4xl">
+        <h1
+          className="mb-2 text-3xl font-bold tracking-tight text-black sm:text-4xl"
+          {...contentAttrs("contact.title", "contact.title", t("contact.title"))}
+        >
           {t("contact.title")}
         </h1>
-        <p className="mb-10 text-neutral-600">
+        <p
+          className="mb-10 text-neutral-600"
+          {...contentAttrs("contact.message", "contact.messagePrompt", t("contact.messagePrompt"), { multiline: true })}
+        >
           {t("contact.messagePrompt")}
         </p>
-        <p className="mb-8 text-sm text-neutral-700">
+        <p
+          className="mb-8 text-sm text-neutral-700"
+          {...contentAttrs("contact.info", "contact.additionalInfo", t("contact.additionalInfo"), { multiline: true })}
+        >
           {t("contact.additionalInfo")}
         </p>
         <ContactForm />

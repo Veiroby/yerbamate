@@ -10,6 +10,7 @@ import { CartItem } from "@/app/cart/cart-item";
 import { PeopleAlsoBought } from "@/app/components/storefront/people-also-bought";
 import type { ProductCardData } from "@/app/components/product-card";
 import { isValidLocale, getTranslations, createT } from "@/lib/i18n";
+import { contentAttrs } from "@/lib/content-attrs";
 import { getInventoryStockBySlug, onHandFromVariants } from "@/lib/shelf-stock";
 import { calculateBundleSavings, bestBundleForQty } from "@/lib/pricing/bundles";
 
@@ -135,20 +136,25 @@ export default async function CartPage({ params }: Props) {
         </nav>
 
         <header className="mt-3 flex flex-col gap-4 pb-3 pt-1 lg:flex-row lg:items-center lg:justify-between">
-          <h1 className="font-display text-[49px] font-medium leading-[1.05] text-forest lg:text-[72px]">
+          <h1
+            className="font-display text-[49px] font-medium leading-[1.05] text-forest lg:text-[72px]"
+            {...contentAttrs("cart.heading", "design.yourBag", translations["design.yourBag"] ?? "", { template: true })}
+          >
             {t("design.yourBag", { count: itemCount })}
           </h1>
           <Link href={`${prefix}/products`} data-nav="back" className="store-link hidden text-[14px] text-forest lg:inline">
-            {t("cart.continueShopping")}  ↗
+            <span {...contentAttrs("cart.continue", "cart.continueShopping", t("cart.continueShopping"))}>{t("cart.continueShopping")}</span>
+            {"  ↗"}
           </Link>
         </header>
 
         {items.length === 0 ? (
           <div className="border border-border-divider px-6 py-12 text-center">
             <p className="text-[16px] text-muted">
-              {t("cart.empty")}{" "}
+              <span {...contentAttrs("cart.empty", "cart.empty", t("cart.empty"), { multiline: true })}>{t("cart.empty")}</span>
+              {" "}
               <Link href={`${prefix}/products`} className="store-link text-forest underline">
-                {t("cart.shop")}
+                <span {...contentAttrs("cart.shop", "cart.shop", t("cart.shop"))}>{t("cart.shop")}</span>
               </Link>
               .
             </p>

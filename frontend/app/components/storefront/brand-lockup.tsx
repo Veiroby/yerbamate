@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { contentAttrs } from "@/lib/content-attrs";
 
 type Props = {
   href: string;
@@ -8,9 +9,10 @@ type Props = {
   size?: "nav" | "footer";
   tone?: "forest" | "cream";
   label?: string;
+  contentId?: string;
 };
 
-export function BrandLockup({ href, navBack = false, size = "nav", tone = "forest", label = "YerbaTea" }: Props) {
+export function BrandLockup({ href, navBack = false, size = "nav", tone = "forest", label = "YerbaTea", contentId }: Props) {
   const color = tone === "cream" ? "text-cream" : "text-forest";
   const type =
     size === "footer"
@@ -32,8 +34,17 @@ export function BrandLockup({ href, navBack = false, size = "nav", tone = "fores
           className="h-8 w-8 object-contain mix-blend-multiply lg:h-10 lg:w-10"
         />
       ) : null}
-      {size === "nav" ? <span className="sr-only lg:hidden">{label}</span> : null}
-      <span className={`font-display font-semibold ${type} ${size === "nav" ? "hidden lg:inline" : ""}`}>{label}</span>
+      {size === "nav" ? (
+        <span className="sr-only lg:hidden" {...(contentId ? contentAttrs(contentId, "footer.brandName", label) : {})}>
+          {label}
+        </span>
+      ) : null}
+      <span
+        className={`font-display font-semibold ${type} ${size === "nav" ? "hidden lg:inline" : ""}`}
+        {...(contentId ? contentAttrs(contentId, "footer.brandName", label) : {})}
+      >
+        {label}
+      </span>
     </Link>
   );
 }

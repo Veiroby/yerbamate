@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useTranslation } from "@/lib/translation-context";
+import { contentAttrs } from "@/lib/content-attrs";
 
 export function ContactForm() {
   const { t } = useTranslation();
@@ -82,7 +83,9 @@ export function ContactForm() {
       )}
       <div>
         <label htmlFor="contact-name" className="mb-1.5 block text-sm font-medium text-neutral-700">
-          {t("contact.labelName")} <span className="text-red-500">*</span>
+          <span {...contentAttrs("contact.labelName", "contact.labelName", t("contact.labelName"))}>{t("contact.labelName")}</span>
+          {" "}
+          <span className="text-red-500">*</span>
         </label>
         <input
           id="contact-name"
@@ -92,12 +95,15 @@ export function ContactForm() {
           autoComplete="name"
           className={inputClass("name")}
           placeholder={t("contact.placeholderName")}
+          {...contentAttrs("contact.placeholderName", "contact.placeholderName", t("contact.placeholderName"), { attr: "placeholder" })}
         />
         {errors.name && <p className="mt-1 text-xs text-red-600">{errors.name}</p>}
       </div>
       <div>
         <label htmlFor="contact-email" className="mb-1.5 block text-sm font-medium text-neutral-700">
-          {t("contact.labelEmail")} <span className="text-red-500">*</span>
+          <span {...contentAttrs("contact.labelEmail", "contact.labelEmail", t("contact.labelEmail"))}>{t("contact.labelEmail")}</span>
+          {" "}
+          <span className="text-red-500">*</span>
         </label>
         <input
           id="contact-email"
@@ -107,12 +113,15 @@ export function ContactForm() {
           autoComplete="email"
           className={inputClass("email")}
           placeholder={t("contact.placeholderEmail")}
+          {...contentAttrs("contact.placeholderEmail", "contact.placeholderEmail", t("contact.placeholderEmail"), { attr: "placeholder" })}
         />
         {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email}</p>}
       </div>
       <div>
         <label htmlFor="contact-orderNumber" className="mb-1.5 block text-sm font-medium text-neutral-700">
-          {t("contact.labelOrderNumber")} <span className="text-neutral-400">{t("contact.optional")}</span>
+          <span {...contentAttrs("contact.labelOrder", "contact.labelOrderNumber", t("contact.labelOrderNumber"))}>{t("contact.labelOrderNumber")}</span>
+          {" "}
+          <span className="text-neutral-400" {...contentAttrs("contact.optional", "contact.optional", t("contact.optional"))}>{t("contact.optional")}</span>
         </label>
         <input
           id="contact-orderNumber"
@@ -121,11 +130,14 @@ export function ContactForm() {
           autoComplete="off"
           className={inputClass("orderNumber")}
           placeholder={t("contact.placeholderOrderNumber")}
+          {...contentAttrs("contact.placeholderOrder", "contact.placeholderOrderNumber", t("contact.placeholderOrderNumber"), { attr: "placeholder" })}
         />
       </div>
       <div>
         <label htmlFor="contact-message" className="mb-1.5 block text-sm font-medium text-neutral-700">
-          {t("contact.labelMessage")} <span className="text-red-500">*</span>
+          <span {...contentAttrs("contact.labelMessage", "contact.labelMessage", t("contact.labelMessage"))}>{t("contact.labelMessage")}</span>
+          {" "}
+          <span className="text-red-500">*</span>
         </label>
         <textarea
           id="contact-message"
@@ -134,6 +146,7 @@ export function ContactForm() {
           rows={5}
           className={`${inputClass("message")} resize-y min-h-[120px]`}
           placeholder={t("contact.placeholderMessage")}
+          {...contentAttrs("contact.placeholderMessage", "contact.placeholderMessage", t("contact.placeholderMessage"), { attr: "placeholder" })}
         />
         {errors.message && <p className="mt-1 text-xs text-red-600">{errors.message}</p>}
       </div>
@@ -142,7 +155,9 @@ export function ContactForm() {
         disabled={isSubmitting}
         className="w-full rounded-lg bg-black px-4 py-3.5 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        {isSubmitting ? t("contact.sending") : t("contact.send")}
+        {isSubmitting ? t("contact.sending") : (
+          <span {...contentAttrs("contact.send", "contact.send", t("contact.send"))}>{t("contact.send")}</span>
+        )}
       </button>
     </form>
   );

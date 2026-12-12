@@ -3,6 +3,7 @@ import { hasAdminAccess } from "@/lib/admin-access";
 import { SiteHeader } from "@/app/components/site-header";
 import { Footer } from "@/app/components/landing/Footer";
 import { isValidLocale, getTranslations, createT } from "@/lib/i18n";
+import { contentAttrs } from "@/lib/content-attrs";
 import type { Metadata } from "next";
 
 type Props = {
@@ -60,11 +61,17 @@ export default async function AboutPage({ params }: Props) {
       <SiteHeader user={user ? { isAdmin: hasAdminAccess(user) } : null} locale={locale} />
 
       <main className="mx-auto w-full max-w-3xl px-3 py-16 max-lg:max-w-none sm:px-6 lg:px-8">
-        <h1 className="mb-8 text-3xl font-bold tracking-tight text-black sm:text-4xl">
+        <h1
+          className="mb-8 text-3xl font-bold tracking-tight text-black sm:text-4xl"
+          {...contentAttrs("about.title", "about.title", t("about.title"))}
+        >
           {t("about.title")}
         </h1>
         <div className="prose prose-neutral max-w-none">
-          <p className="leading-relaxed text-neutral-600">
+          <p
+            className="leading-relaxed text-neutral-600"
+            {...contentAttrs("story.intro", "about.intro", t("about.intro"), { multiline: true })}
+          >
             {t("about.intro")}
           </p>
         </div>

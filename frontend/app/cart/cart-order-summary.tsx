@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslation } from "@/lib/translation-context";
+import { contentAttrs } from "@/lib/content-attrs";
 import { DiscountCodeInput } from "./discount-code-input";
 import { CartShippingPreview } from "./cart-shipping-preview";
 import { CartReminder } from "@/app/components/cart-reminder";
@@ -83,7 +84,9 @@ export function CartOrderSummary({ subtotal, currency, showReminder, bundleSavin
       <p className="text-[12px] text-muted">{t("cart.youCanCheckout")}</p>
       {showReminder && (
         <div className="border-t border-gray-100 pt-4">
-          <p className="mb-2 text-xs font-medium text-gray-700">{t("cart.getReminder")}</p>
+          <p className="mb-2 text-xs font-medium text-gray-700" {...contentAttrs("cart.reminderTitle", "cart.getReminder", t("cart.getReminder"))}>
+            {t("cart.getReminder")}
+          </p>
           <CartReminder />
         </div>
       )}

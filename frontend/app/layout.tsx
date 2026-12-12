@@ -5,6 +5,26 @@ import "./globals.css";
 import { CookieConsent } from "@/app/components/cookie-consent";
 import { Toaster } from "sonner";
 import { Providers } from "./providers";
+import { getTranslations } from "@/lib/i18n";
+import enDefaults from "@/locales/en.json";
+import lvDefaults from "@/locales/lv.json";
+
+const COOKIE_COPY_KEYS = [
+  "cookies.kicker",
+  "cookies.lead",
+  "cookies.continue",
+  "cookies.termsLink",
+  "cookies.and",
+  "cookies.privacyLink",
+  "cookies.essentialOnly",
+  "cookies.acceptAll",
+  "footer.termsHref",
+  "footer.privacyHref",
+] as const;
+
+function pickCookieCopy(source: Record<string, string>) {
+  return Object.fromEntries(COOKIE_COPY_KEYS.map((key) => [key, source[key] ?? ""]));
+}
 
 const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
 
@@ -45,11 +65,22 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  let cookieCopy = {
+    en: pickCookieCopy(enDefaults as Record<string, string>),
+    lv: pickCookieCopy(lvDefaults as Record<string, string>),
+  };
+  try {
+    const [en, lv] = await Promise.all([getTranslations("en"), getTranslations("lv")]);
+    cookieCopy = { en: pickCookieCopy(en), lv: pickCookieCopy(lv) };
+  } catch (error) {
+    console.error("[cookie-copy]", error);
+  }
+
   return (
     <html lang="en">
       <body
@@ -74,7 +105,7 @@ export default function RootLayout({
 
         <Providers>
           {children}
-          <CookieConsent />
+          <CookieConsent copy={cookieCopy} />
         </Providers>
         <Toaster
           position="top-right"

@@ -9,6 +9,7 @@ import { useTranslation } from "@/lib/translation-context";
 import { ProductWishlistHeart } from "@/app/components/product-wishlist-heart";
 import { productListingImageAlt } from "@/lib/seo-yerba";
 import { formatMoney } from "@/lib/money";
+import { contentAttrs } from "@/lib/content-attrs";
 
 export type ProductCardData = {
   id: string;
@@ -39,7 +40,7 @@ type Props = {
 
 export function ProductCard({ product, image = "card" }: Props) {
   const pathname = usePathname();
-  const { t } = useTranslation();
+  const { t, translations } = useTranslation();
   const localePrefix = pathname?.match(/^\/(lv|en)/)?.[0] ?? "";
   const locale = localePrefix === "/lv" ? "lv" : "en";
   const productHref = `${localePrefix}/products/${encodeURIComponent(product.slug)}`;
@@ -131,7 +132,9 @@ export function ProductCard({ product, image = "card" }: Props) {
 
       {!soldOut ? (
         <button type="button" onClick={handleAddToCart} disabled={addingToCart || isLoading} className="btn-outline text-[14px] lg:text-[13px]">
-          <span>{addingToCart ? t("cart.adding") : t("design.addToBag")}</span>
+          <span {...contentAttrs("home.card.add", "design.addToBag", translations["design.addToBag"] ?? t("design.addToBag"))}>
+            {addingToCart ? t("cart.adding") : t("design.addToBag")}
+          </span>
           <span className="text-[20px] leading-none" aria-hidden>+</span>
         </button>
       ) : null}
