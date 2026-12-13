@@ -6,6 +6,12 @@ import {
   type InvoiceOrderData,
 } from "@/lib/invoice";
 import {
+  getEmailCopy,
+  localeFromShippingAddress,
+  resolveEmailLocale,
+  type EmailLocale,
+} from "@/lib/email-copy";
+import {
   brandedEmailLayout,
   EMAIL_BRAND,
   escapeHtml,
@@ -43,6 +49,7 @@ async function resolveTemplateOverride(options: {
     previewText: string;
     title: string;
     primaryCta?: { label: string; href: string };
+    locale?: EmailLocale;
   };
   /** When true, append orderDetails if custom template omits {{orderDetails}} */
   appendOrderDetailsIfMissing?: boolean;
@@ -97,6 +104,7 @@ async function resolveTemplateOverride(options: {
       innerHtml: html,
       primaryCta: options.wrapOptions.primaryCta,
       showSubscriptionFooter: false,
+      locale: options.wrapOptions.locale,
     });
   }
 
@@ -204,6 +212,7 @@ export async function sendOrderConfirmationEmail(options: {
   shippingAddress: unknown;
   items: OrderItemForEmail[];
   siteOriginOverride?: string;
+  locale?: EmailLocale | string;
 } & BusinessFields): Promise<{ ok: boolean; error?: string }> {
   if (!isEmailConfigured()) {
     return { ok: false, error: "Email not configured" };
@@ -213,6 +222,10 @@ export async function sendOrderConfirmationEmail(options: {
     options.siteOriginOverride ??
     process.env.NEXT_PUBLIC_APP_ORIGIN ??
     "http://localhost:3000";
+  const locale = resolveEmailLocale(
+    options.locale ?? localeFromShippingAddress(options.shippingAddress),
+  );
+  const copy = getEmailCopy(locale);
 
   const orderVars = buildOrderEmailVariables({
     orderNumber: options.orderNumber,
@@ -226,6 +239,7 @@ export async function sendOrderConfirmationEmail(options: {
     items: options.items,
     siteOrigin,
     companyName: options.companyName,
+    locale,
   });
 
   const html = renderOrderConfirmationHtml({
@@ -240,18 +254,20 @@ export async function sendOrderConfirmationEmail(options: {
     tax: options.tax,
     shippingAddress: options.shippingAddress,
     companyName: options.companyName,
+    locale,
   });
   const resolved = await resolveTemplateOverride({
     key: "order_confirmation",
-    fallbackSubject: `Order ${options.orderNumber} confirmed`,
+    fallbackSubject: copy.confirmation.subject(options.orderNumber),
     fallbackHtml: html,
     variables: orderVars,
     appendOrderDetailsIfMissing: true,
     wrapOptions: {
       siteOrigin,
-      previewText: `Order ${options.orderNumber} confirmed — thank you`,
-      title: "Thanks for your order",
-      primaryCta: { label: "View store", href: siteOrigin },
+      previewText: copy.confirmation.preview(options.orderNumber),
+      title: copy.confirmation.title,
+      primaryCta: { label: copy.confirmation.cta, href: `${siteOrigin}/${locale}` },
+      locale,
     },
   });
 
@@ -566,8 +582,11 @@ export function renderOrderConfirmationHtml(options: {
   tax: { toString(): string };
   shippingAddress: unknown;
   companyName?: string;
+  locale?: EmailLocale;
 }): string {
   const { orderNumber, total, currency, siteOrigin } = options;
+  const locale = resolveEmailLocale(options.locale);
+  const copy = getEmailCopy(locale);
   const orderDetails = renderOrderDetailsHtml({
     orderNumber,
     email: options.email,
@@ -580,24 +599,26 @@ export function renderOrderConfirmationHtml(options: {
     items: options.items,
     siteOrigin,
     companyName: options.companyName,
+    locale,
   });
 
   const inner = `
   <p style="margin:0 0 8px;font-size:14px;color:${EMAIL_BRAND.olive};">
-    Order <strong style="color:${EMAIL_BRAND.forest};font-family:ui-monospace,monospace;">${escapeHtml(orderNumber)}</strong>
+    ${escapeHtml(copy.confirmation.orderLabel)} <strong style="color:${EMAIL_BRAND.forest};font-family:ui-monospace,monospace;">${escapeHtml(orderNumber)}</strong>
   </p>
   <p style="margin:0 0 20px;font-size:15px;line-height:1.65;color:${EMAIL_BRAND.forest};">
-    We have received your payment. Your invoice is attached to this message.
+    ${escapeHtml(copy.confirmation.body)}
   </p>
   ${orderDetails}`;
 
   return brandedEmailLayout({
     siteOrigin,
-    previewText: `Order ${orderNumber} confirmed — thank you`,
-    title: "Thanks for your order",
+    previewText: copy.confirmation.preview(orderNumber),
+    title: copy.confirmation.title,
     innerHtml: inner,
-    primaryCta: { label: "View store", href: siteOrigin },
+    primaryCta: { label: copy.confirmation.cta, href: `${siteOrigin}/${locale}` },
     showSubscriptionFooter: false,
+    locale,
   });
 }
 

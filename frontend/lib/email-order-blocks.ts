@@ -1,3 +1,4 @@
+import { getEmailCopy, type EmailLocale } from "./email-copy";
 import { EMAIL_BRAND, escapeHtml, formatMoney } from "@/lib/email-layout";
 
 export type OrderItemForEmail = {
@@ -20,6 +21,7 @@ export type OrderEmailBlockInput = {
   siteOrigin: string;
   companyName?: string;
   dpdTrackingNumber?: string | null;
+  locale?: EmailLocale;
 };
 
 export function applyTemplateVariables(
@@ -68,37 +70,39 @@ export function buildDpdTrackingUrl(trackingNumber: string | null | undefined): 
 export function renderOrderItemsTableHtml(
   items: OrderItemForEmail[],
   currency: string,
-  options?: { showUnitPrice?: boolean },
+  options?: { showUnitPrice?: boolean; locale?: EmailLocale },
 ): string {
   const showUnitPrice = options?.showUnitPrice ?? true;
+  const copy = getEmailCopy(options?.locale);
+  const locale = copy.htmlLang;
   const rows = items
     .map(
       (i) =>
         `<tr>
-          <td style="padding:10px 8px;border-bottom:1px solid ${EMAIL_BRAND.hairline};font-size:14px;color:${EMAIL_BRAND.forest};">${escapeHtml(i.product?.name ?? "Item")}</td>
+          <td style="padding:10px 8px;border-bottom:1px solid ${EMAIL_BRAND.hairline};font-size:14px;color:${EMAIL_BRAND.forest};">${escapeHtml(i.product?.name ?? copy.table.itemFallback)}</td>
           <td style="padding:10px 8px;border-bottom:1px solid ${EMAIL_BRAND.hairline};text-align:center;font-size:14px;">${i.quantity}</td>
           ${
             showUnitPrice
-              ? `<td style="padding:10px 8px;border-bottom:1px solid ${EMAIL_BRAND.hairline};text-align:right;font-size:14px;">${escapeHtml(formatMoney(Number(i.unitPrice.toString()), currency))}</td>`
+              ? `<td style="padding:10px 8px;border-bottom:1px solid ${EMAIL_BRAND.hairline};text-align:right;font-size:14px;">${escapeHtml(formatMoney(Number(i.unitPrice.toString()), currency, locale))}</td>`
               : ""
           }
-          <td style="padding:10px 8px;border-bottom:1px solid ${EMAIL_BRAND.hairline};text-align:right;font-size:14px;font-weight:600;">${escapeHtml(formatMoney(Number(i.total.toString()), currency))}</td>
+          <td style="padding:10px 8px;border-bottom:1px solid ${EMAIL_BRAND.hairline};text-align:right;font-size:14px;font-weight:600;">${escapeHtml(formatMoney(Number(i.total.toString()), currency, locale))}</td>
         </tr>`,
     )
     .join("");
 
   const unitHeader = showUnitPrice
-    ? `<th align="right" style="padding:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.16em;color:${EMAIL_BRAND.olive};">Price</th>`
+    ? `<th align="right" style="padding:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.16em;color:${EMAIL_BRAND.olive};">${copy.table.price}</th>`
     : "";
 
   return `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:8px;">
     <thead>
       <tr style="border-bottom:2px solid ${EMAIL_BRAND.hairline};">
-        <th align="left" style="padding:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.16em;color:${EMAIL_BRAND.olive};">Product</th>
-        <th style="padding:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.16em;color:${EMAIL_BRAND.olive};">Qty</th>
+        <th align="left" style="padding:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.16em;color:${EMAIL_BRAND.olive};">${copy.table.product}</th>
+        <th style="padding:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.16em;color:${EMAIL_BRAND.olive};">${copy.table.qty}</th>
         ${unitHeader}
-        <th align="right" style="padding:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.16em;color:${EMAIL_BRAND.olive};">Total</th>
+        <th align="right" style="padding:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.16em;color:${EMAIL_BRAND.olive};">${copy.table.total}</th>
       </tr>
     </thead>
     <tbody>${rows}</tbody>
@@ -111,8 +115,11 @@ export function renderOrderSummaryHtml(options: {
   tax: { toString(): string };
   total: number | string;
   currency: string;
+  locale?: EmailLocale;
 }): string {
   const { currency } = options;
+  const copy = getEmailCopy(options.locale);
+  const locale = copy.htmlLang;
   const row = (label: string, value: string) =>
     `<tr>
       <td style="padding:6px 0;font-size:14px;color:${EMAIL_BRAND.olive};">${escapeHtml(label)}</td>
@@ -121,24 +128,27 @@ export function renderOrderSummaryHtml(options: {
 
   return `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:12px 0 0;">
-    ${row("Subtotal", formatMoney(Number(options.subtotal.toString()), currency))}
-    ${row("Shipping", formatMoney(Number(options.shippingCost.toString()), currency))}
-    ${row("Tax", formatMoney(Number(options.tax.toString()), currency))}
+    ${row(copy.table.subtotal, formatMoney(Number(options.subtotal.toString()), currency, locale))}
+    ${row(copy.table.shipping, formatMoney(Number(options.shippingCost.toString()), currency, locale))}
+    ${row(copy.table.tax, formatMoney(Number(options.tax.toString()), currency, locale))}
     <tr>
-      <td style="padding:10px 0 0;font-size:16px;font-weight:700;color:${EMAIL_BRAND.forest};">Total</td>
-      <td style="padding:10px 0 0;text-align:right;font-size:16px;font-weight:700;color:${EMAIL_BRAND.forest};">${escapeHtml(formatMoney(Number(options.total), currency))}</td>
+      <td style="padding:10px 0 0;font-size:16px;font-weight:700;color:${EMAIL_BRAND.forest};">${copy.table.total}</td>
+      <td style="padding:10px 0 0;text-align:right;font-size:16px;font-weight:700;color:${EMAIL_BRAND.forest};">${escapeHtml(formatMoney(Number(options.total), currency, locale))}</td>
     </tr>
   </table>`;
 }
 
 export function renderOrderDetailsHtml(input: OrderEmailBlockInput): string {
-  const itemsTable = renderOrderItemsTableHtml(input.items, input.currency);
+  const itemsTable = renderOrderItemsTableHtml(input.items, input.currency, {
+    locale: input.locale,
+  });
   const summary = renderOrderSummaryHtml({
     subtotal: input.subtotal,
     shippingCost: input.shippingCost,
     tax: input.tax,
     total: input.total,
     currency: input.currency,
+    locale: input.locale,
   });
   return `${itemsTable}${summary}`;
 }
@@ -193,16 +203,22 @@ export function renderTrackingBlockHtml(options: {
   </table>`;
 }
 
-export function renderWireTransferPaymentBlockHtml(orderNumber: string, total: string, currency: string): string {
+export function renderWireTransferPaymentBlockHtml(
+  orderNumber: string,
+  total: string,
+  currency: string,
+  locale?: EmailLocale,
+): string {
+  const copy = getEmailCopy(locale);
   return `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;background:${EMAIL_BRAND.cornsilk};border:1px solid ${EMAIL_BRAND.hairline};">
     <tr>
       <td style="padding:18px 20px;font-family:system-ui,-apple-system,sans-serif;font-size:14px;line-height:1.7;color:${EMAIL_BRAND.forest};">
-        <p style="margin:0 0 8px;font-weight:600;color:${EMAIL_BRAND.forest};">Payment details</p>
-        <p style="margin:0;">Bank: Swedbank</p>
+        <p style="margin:0 0 8px;font-weight:600;color:${EMAIL_BRAND.forest};">${copy.wire.heading}</p>
+        <p style="margin:0;">${copy.wire.bank}: Swedbank</p>
         <p style="margin:4px 0 0;">IBAN: LV30HABA0551057129470</p>
-        <p style="margin:4px 0 0;">Reference: <span style="font-family:ui-monospace,monospace;">${escapeHtml(orderNumber)}</span></p>
-        <p style="margin:12px 0 0;font-weight:600;color:${EMAIL_BRAND.copper};">Amount: ${escapeHtml(formatMoney(Number(total), currency))}</p>
+        <p style="margin:4px 0 0;">${copy.wire.reference}: <span style="font-family:ui-monospace,monospace;">${escapeHtml(orderNumber)}</span></p>
+        <p style="margin:12px 0 0;font-weight:600;color:${EMAIL_BRAND.copper};">${copy.wire.amount}: ${escapeHtml(formatMoney(Number(total), currency, copy.htmlLang))}</p>
       </td>
     </tr>
   </table>`;
@@ -219,6 +235,7 @@ export function buildOrderEmailVariables(input: OrderEmailBlockInput): Record<st
     tax: input.tax,
     total: input.total,
     currency: input.currency,
+    locale: input.locale,
   });
   const shippingAddress = renderShippingAddressHtml(input.shippingAddress);
   const trackingBlock = renderTrackingBlockHtml({ trackingNumber, trackingUrl });
@@ -226,11 +243,12 @@ export function buildOrderEmailVariables(input: OrderEmailBlockInput): Record<st
     input.orderNumber,
     String(input.total),
     input.currency,
+    input.locale,
   );
 
   return {
     orderNumber: input.orderNumber,
-    total: formatMoney(Number(input.total), input.currency),
+    total: formatMoney(Number(input.total), input.currency, input.locale ?? "en"),
     currency: input.currency,
     customerEmail: input.email,
     customerName,
