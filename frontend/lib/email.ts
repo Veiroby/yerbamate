@@ -7,6 +7,7 @@ import {
 } from "@/lib/invoice";
 import {
   brandedEmailLayout,
+  EMAIL_BRAND,
   escapeHtml,
   formatMoney,
 } from "@/lib/email-layout";
@@ -538,7 +539,7 @@ function renderWireTransferInvoiceHtml(options: {
     companyName: options.companyName,
   });
   const inner = `
-  <p style="margin:0 0 16px;font-size:15px;line-height:1.65;color:#44403c;">
+  <p style="margin:0 0 16px;font-size:15px;line-height:1.65;color:${EMAIL_BRAND.forest};">
     Please find your invoice attached. We ship after payment is received.
   </p>
   ${renderWireTransferPaymentBlockHtml(orderNumber, total, currency)}
@@ -582,10 +583,10 @@ export function renderOrderConfirmationHtml(options: {
   });
 
   const inner = `
-  <p style="margin:0 0 8px;font-size:14px;color:#78716c;">
-    Order <strong style="color:#1c1917;font-family:ui-monospace,monospace;">${escapeHtml(orderNumber)}</strong>
+  <p style="margin:0 0 8px;font-size:14px;color:${EMAIL_BRAND.olive};">
+    Order <strong style="color:${EMAIL_BRAND.forest};font-family:ui-monospace,monospace;">${escapeHtml(orderNumber)}</strong>
   </p>
-  <p style="margin:0 0 20px;font-size:15px;line-height:1.65;color:#44403c;">
+  <p style="margin:0 0 20px;font-size:15px;line-height:1.65;color:${EMAIL_BRAND.forest};">
     We have received your payment. Your invoice is attached to this message.
   </p>
   ${orderDetails}`;
@@ -630,10 +631,10 @@ export function renderOrderShippedHtml(options: {
   });
 
   const inner = `
-  <p style="margin:0 0 8px;font-size:14px;color:#78716c;">
-    Order <strong style="color:#1c1917;font-family:ui-monospace,monospace;">${escapeHtml(orderNumber)}</strong>
+  <p style="margin:0 0 8px;font-size:14px;color:${EMAIL_BRAND.olive};">
+    Order <strong style="color:${EMAIL_BRAND.forest};font-family:ui-monospace,monospace;">${escapeHtml(orderNumber)}</strong>
   </p>
-  <p style="margin:0 0 20px;font-size:15px;line-height:1.65;color:#44403c;">
+  <p style="margin:0 0 20px;font-size:15px;line-height:1.65;color:${EMAIL_BRAND.forest};">
     Good news — your order is on its way.
   </p>
   ${orderVars.trackingBlock}
@@ -671,20 +672,20 @@ export function renderAbandonedCartHtml(options: {
     .join("");
 
   const inner = `
-  <p style="margin:0 0 20px;font-size:15px;line-height:1.65;color:#44403c;">
+  <p style="margin:0 0 20px;font-size:15px;line-height:1.65;color:${EMAIL_BRAND.forest};">
     Your cart still has items waiting. Complete your order whenever you are ready.
   </p>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:12px;">
     <thead>
       <tr style="border-bottom:2px solid #e7e5e4;">
-        <th align="left" style="padding:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#78716c;">Product</th>
-        <th style="padding:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#78716c;">Qty</th>
-        <th align="right" style="padding:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#78716c;">Total</th>
+        <th align="left" style="padding:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:${EMAIL_BRAND.olive};">Product</th>
+        <th style="padding:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:${EMAIL_BRAND.olive};">Qty</th>
+        <th align="right" style="padding:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:${EMAIL_BRAND.olive};">Total</th>
       </tr>
     </thead>
     <tbody>${rows}</tbody>
   </table>
-  <p style="margin:0 0 8px;font-size:15px;font-weight:600;color:#1c1917;">Cart total: ${escapeHtml(cartTotal)}</p>`;
+  <p style="margin:0 0 8px;font-size:15px;font-weight:600;color:${EMAIL_BRAND.forest};">Cart total: ${escapeHtml(cartTotal)}</p>`;
 
   return brandedEmailLayout({
     siteOrigin,
@@ -741,10 +742,10 @@ export async function sendPasswordResetEmail(options: {
     process.env.NEXT_PUBLIC_APP_ORIGIN ?? "http://localhost:3000";
 
   const inner = `
-  <p style="margin:0 0 16px;font-size:15px;line-height:1.65;color:#44403c;">
+  <p style="margin:0 0 16px;font-size:15px;line-height:1.65;color:${EMAIL_BRAND.forest};">
     We received a request to reset your password. Use the button below to choose a new one.
   </p>
-  <p style="margin:0 0 16px;font-size:13px;line-height:1.6;color:#78716c;">
+  <p style="margin:0 0 16px;font-size:13px;line-height:1.6;color:${EMAIL_BRAND.olive};">
     This link expires in one hour. If you did not request a reset, you can ignore this email.
   </p>`;
 
@@ -848,16 +849,16 @@ export async function sendUnpaidOrderReminderEmail(options: {
     previewText: `Payment reminder for order ${options.orderNumber}`,
     title: "Complete your order payment",
     innerHtml: `
-      <p style="margin:0 0 10px;font-size:14px;color:#78716c;">
-        Order <strong style="color:#1c1917;font-family:ui-monospace,monospace;">${escapeHtml(options.orderNumber)}</strong>
+      <p style="margin:0 0 10px;font-size:14px;color:${EMAIL_BRAND.olive};">
+        Order <strong style="color:${EMAIL_BRAND.forest};font-family:ui-monospace,monospace;">${escapeHtml(options.orderNumber)}</strong>
       </p>
-      <p style="margin:0 0 16px;font-size:15px;line-height:1.65;color:#44403c;">
+      <p style="margin:0 0 16px;font-size:15px;line-height:1.65;color:${EMAIL_BRAND.forest};">
         We noticed this order is still unpaid.
       </p>
-      <p style="margin:0 0 16px;font-size:15px;font-weight:600;color:#1c1917;">
+      <p style="margin:0 0 16px;font-size:15px;font-weight:600;color:${EMAIL_BRAND.forest};">
         Total due: ${escapeHtml(formatMoney(Number(options.total), options.currency))}
       </p>
-      <p style="margin:0;font-size:14px;line-height:1.65;color:#44403c;">
+      <p style="margin:0;font-size:14px;line-height:1.65;color:${EMAIL_BRAND.forest};">
         ${escapeHtml(paymentHint)}
       </p>
     `,
@@ -897,21 +898,21 @@ function renderReviewRequestHtml(options: {
     .map(
       (p) =>
         `<li style="margin:8px 0;line-height:1.5;">
-          <a href="${escapeHtml(p.url)}" style="color:#0d9488;font-weight:600;text-decoration:none;">${escapeHtml(p.name)}</a>
-          <span style="color:#78716c;"> — tap to leave a review (1–5 stars)</span>
+          <a href="${escapeHtml(p.url)}" style="color:${EMAIL_BRAND.copper};font-weight:600;text-decoration:none;">${escapeHtml(p.name)}</a>
+          <span style="color:${EMAIL_BRAND.olive};"> — tap to leave a review (1–5 stars)</span>
         </li>`,
     )
     .join("");
 
   const inner = `
-  <p style="margin:0 0 14px;font-size:15px;line-height:1.65;color:#44403c;">${greeting}</p>
-  <p style="margin:0 0 18px;font-size:15px;line-height:1.65;color:#44403c;">
+  <p style="margin:0 0 14px;font-size:15px;line-height:1.65;color:${EMAIL_BRAND.forest};">${greeting}</p>
+  <p style="margin:0 0 18px;font-size:15px;line-height:1.65;color:${EMAIL_BRAND.forest};">
     You ordered from us a few days ago. We would love a quick star rating and a few words on the products below.
   </p>
-  <ul style="margin:0 0 22px;padding-left:18px;color:#44403c;">
+  <ul style="margin:0 0 22px;padding-left:18px;color:${EMAIL_BRAND.forest};">
     ${productList}
   </ul>
-  <p style="margin:0;font-size:15px;line-height:1.65;color:#44403c;">Thank you for supporting YerbaTea.</p>`;
+  <p style="margin:0;font-size:15px;line-height:1.65;color:${EMAIL_BRAND.forest};">Thank you for supporting YerbaTea.</p>`;
 
   return brandedEmailLayout({
     siteOrigin: options.siteOrigin,
