@@ -75,7 +75,16 @@ export default async function AdminOrderDetailPage({ params }: Props) {
             )}
           </p>
         </div>
-        <OrderDetailActions orderId={order.id} status={order.status} archived={order.archived} />
+        <OrderDetailActions
+          orderId={order.id}
+          status={order.status}
+          archived={order.archived}
+          carrier={order.carrier}
+          trackingNumber={order.trackingNumber}
+          trackingUrl={order.trackingUrl}
+          dpdTrackingNumber={order.dpdTrackingNumber}
+          shippedEmailSentAt={order.shippedEmailSentAt}
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">

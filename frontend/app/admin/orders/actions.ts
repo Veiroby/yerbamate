@@ -13,6 +13,7 @@ import {
 } from "@/lib/email";
 import { deductInventoryForFulfilledOrder } from "@/lib/shelf-stock";
 import { syncOrderToAdmin } from "@/lib/sync-admin-order";
+import { normalizeCarrier, resolveTrackingLink, sanitizeTrackingUrl } from "@/lib/tracking-links";
 
 export async function updateOrderStatus(orderId: string, formData: FormData) {
   const user = await requireAdminWrite();
@@ -27,12 +28,34 @@ export async function updateOrderStatus(orderId: string, formData: FormData) {
 
   const transitionToShipped =
     status === "SHIPPED" && existing.status !== "SHIPPED";
+  const resendShipped = formData.get("intent")?.toString() === "resend-shipped";
+  const carrierRaw = formData.get("carrier")?.toString().trim() ?? "";
+  const trackingNumberRaw = formData.get("trackingNumber")?.toString().trim() ?? "";
+  const pastedUrl = sanitizeTrackingUrl(formData.get("trackingUrl")?.toString());
+  const trackingPatch =
+    formData.has("trackingNumber") || formData.has("carrier")
+      ? {
+          carrier: carrierRaw ? normalizeCarrier(carrierRaw) : null,
+          trackingNumber: trackingNumberRaw || null,
+          trackingUrl:
+            pastedUrl ??
+            resolveTrackingLink({
+              carrier: carrierRaw || "dpd",
+              trackingNumber: trackingNumberRaw,
+            }),
+        }
+      : {};
 
   const updated = await prisma.order.update({
     where: { id: orderId },
-    data: { status },
+    data: { status, ...trackingPatch },
     include: {
-      items: { include: { product: true } },
+      items: {
+        include: {
+          product: { include: { images: { orderBy: { position: "asc" }, take: 1 } } },
+          variant: true,
+        },
+      },
     },
   });
 
@@ -64,6 +87,10 @@ export async function updateOrderStatus(orderId: string, formData: FormData) {
       tax: updated.tax,
       shippingAddress: updated.shippingAddress,
       items: updated.items,
+      locale: updated.locale,
+      discountAmount: updated.discountAmount,
+      discountCode: updated.discountCode,
+      hasAccount: Boolean(updated.userId),
       customerType: updated.customerType,
       companyName: updated.companyName ?? undefined,
       companyAddress: updated.companyAddress ?? undefined,
@@ -80,10 +107,10 @@ export async function updateOrderStatus(orderId: string, formData: FormData) {
   }
 
   if (
-    transitionToShipped &&
+    status === "SHIPPED" &&
     isEmailConfigured() &&
     updated.customerType !== "BUSINESS" &&
-    !existing.shippedEmailSentAt
+    (resendShipped || (transitionToShipped && !existing.shippedEmailSentAt))
   ) {
     const result = await sendOrderShippedEmail({
       orderId: updated.id,
@@ -97,6 +124,11 @@ export async function updateOrderStatus(orderId: string, formData: FormData) {
       shippingAddress: updated.shippingAddress,
       items: updated.items,
       dpdTrackingNumber: updated.dpdTrackingNumber,
+      locale: updated.locale,
+      hasAccount: Boolean(updated.userId),
+      carrier: updated.carrier,
+      trackingNumber: updated.trackingNumber,
+      trackingUrl: updated.trackingUrl,
       companyName: updated.companyName ?? undefined,
     });
 

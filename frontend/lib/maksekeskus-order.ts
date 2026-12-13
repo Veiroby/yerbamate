@@ -48,7 +48,12 @@ export async function completeMaksekeskusOrder(orderId: string): Promise<boolean
   const order = await prisma.order.findUnique({
     where: { id: orderId },
     include: {
-      items: { include: { product: true } },
+      items: {
+        include: {
+          product: { include: { images: { orderBy: { position: "asc" }, take: 1 } } },
+          variant: true,
+        },
+      },
     },
   });
 
@@ -69,6 +74,10 @@ export async function completeMaksekeskusOrder(orderId: string): Promise<boolean
       tax: order.tax,
       shippingAddress: order.shippingAddress,
       items: order.items,
+      locale: order.locale,
+      discountAmount: order.discountAmount,
+      discountCode: order.discountCode,
+      hasAccount: Boolean(order.userId),
       customerType: order.customerType,
       companyName: order.companyName ?? undefined,
       companyAddress: order.companyAddress ?? undefined,

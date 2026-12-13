@@ -184,6 +184,11 @@ export async function getOrCreateDpdLabelForOrder(
     data: {
       dpdShipmentId: result.shipmentId,
       dpdTrackingNumber: result.trackingNumber,
+      carrier: "dpd",
+      trackingNumber: result.trackingNumber,
+      trackingUrl: result.trackingNumber
+        ? `https://www.dpdbaltics.com/lv/m_Shipment_Show?parcelNumber=${encodeURIComponent(result.trackingNumber)}`
+        : null,
       dpdLabelPdf: result.labelPdf,
       dpdLabelCreatedAt: new Date(),
     },

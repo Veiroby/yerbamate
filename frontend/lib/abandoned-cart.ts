@@ -14,35 +14,41 @@ type RecoveryWithCart = AbandonedCartRecovery & {
     id: string;
     sessionId: string | null;
     email: string | null;
+    locale: string;
     userId: string | null;
     updatedAt: Date;
     items: {
       id: string;
       quantity: number;
       unitPrice: { toString(): string };
-      product: { name: string; currency: string } | null;
-      variant: { sku: string } | null;
+      product: {
+        name: string;
+        slug?: string | null;
+        currency: string;
+        images?: { url: string }[];
+      } | null;
+      variant: { sku: string; attributes?: unknown } | null;
     }[];
   };
   user: { id: string; email: string; name: string | null } | null;
 };
 
 export async function getAbandonedCartSettings(): Promise<AbandonedCartSettings> {
-  const timeoutMinutes = Number(process.env.ABANDONED_CART_DEFAULT_TIMEOUT_MINUTES || "1440");
-  const cooldownHours = Number(process.env.ABANDONED_CART_DEFAULT_COOLDOWN_HOURS || "24");
-  const firstDelayHours = Number(process.env.ABANDONED_CART_DEFAULT_FIRST_DELAY_HOURS || "24");
-  const secondDelayHours = Number(process.env.ABANDONED_CART_DEFAULT_SECOND_DELAY_HOURS || "72");
-  const thirdDelayHours = Number(process.env.ABANDONED_CART_DEFAULT_THIRD_DELAY_HOURS || "168");
+  const timeoutMinutes = Number(process.env.ABANDONED_CART_DEFAULT_TIMEOUT_MINUTES || "120");
+  const cooldownHours = Number(process.env.ABANDONED_CART_DEFAULT_COOLDOWN_HOURS || "22");
+  const firstDelayHours = Number(process.env.ABANDONED_CART_DEFAULT_FIRST_DELAY_HOURS || "2");
+  const secondDelayHours = Number(process.env.ABANDONED_CART_DEFAULT_SECOND_DELAY_HOURS || "24");
+  const thirdDelayHours = Number(process.env.ABANDONED_CART_DEFAULT_THIRD_DELAY_HOURS || "0");
   return prisma.abandonedCartSettings.upsert({
     where: { id: "default" },
     update: {},
     create: {
       id: "default",
-      timeoutMinutes: Number.isFinite(timeoutMinutes) ? timeoutMinutes : 1440,
-      cooldownHours: Number.isFinite(cooldownHours) ? cooldownHours : 24,
-      firstDelayHours: Number.isFinite(firstDelayHours) ? firstDelayHours : 24,
-      secondDelayHours: Number.isFinite(secondDelayHours) ? secondDelayHours : 72,
-      thirdDelayHours: Number.isFinite(thirdDelayHours) ? thirdDelayHours : 168,
+      timeoutMinutes: Number.isFinite(timeoutMinutes) ? timeoutMinutes : 120,
+      cooldownHours: Number.isFinite(cooldownHours) ? cooldownHours : 22,
+      firstDelayHours: Number.isFinite(firstDelayHours) ? firstDelayHours : 2,
+      secondDelayHours: Number.isFinite(secondDelayHours) ? secondDelayHours : 24,
+      thirdDelayHours: Number.isFinite(thirdDelayHours) ? thirdDelayHours : 0,
     },
   });
 }
@@ -178,8 +184,15 @@ export async function getEligibleAbandonedRecoveries(
         include: {
           items: {
             include: {
-              product: { select: { name: true, currency: true } },
-              variant: { select: { sku: true } },
+              product: {
+                select: {
+                  name: true,
+                  slug: true,
+                  currency: true,
+                  images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
+                },
+              },
+              variant: { select: { sku: true, attributes: true } },
             },
           },
         },

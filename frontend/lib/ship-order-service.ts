@@ -32,7 +32,12 @@ export async function shipOrderWithDpdLabel(
       where: { id: orderId },
       data: { status: "SHIPPED" },
       include: {
-        items: { include: { product: true } },
+        items: {
+          include: {
+            product: { include: { images: { orderBy: { position: "asc" }, take: 1 } } },
+            variant: true,
+          },
+        },
       },
     });
 
@@ -64,6 +69,11 @@ export async function shipOrderWithDpdLabel(
         shippingAddress: updated.shippingAddress,
         items: updated.items,
         dpdTrackingNumber: updated.dpdTrackingNumber,
+        locale: updated.locale,
+        hasAccount: Boolean(updated.userId),
+        carrier: updated.carrier ?? "dpd",
+        trackingNumber: updated.trackingNumber ?? updated.dpdTrackingNumber,
+        trackingUrl: updated.trackingUrl,
         companyName: updated.companyName ?? undefined,
       });
 

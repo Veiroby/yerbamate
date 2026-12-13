@@ -9,6 +9,8 @@ import type {
 } from "@/app/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { sendAbandonedCartTemplateEmail } from "@/lib/email";
+import { signCartReminderUnsubscribe, unsubscribeSecret } from "@/lib/email-unsubscribe";
+import { emailLocaleOf } from "@/lib/email-order-blocks";
 import {
   calculateNextReminderAt,
   computeReminderStage,
@@ -19,10 +21,18 @@ type RecoveryForSend = AbandonedCartRecovery & {
   user: { id: string; email: string; name: string | null } | null;
   cart: {
     id: string;
+    locale: string;
     items: {
       quantity: number;
       unitPrice: { toString(): string };
-      product: { name: string; currency: string } | null;
+      total?: { toString(): string };
+      product: {
+        name: string;
+        slug?: string | null;
+        currency: string;
+        images?: { url: string }[];
+      } | null;
+      variant?: { sku: string; attributes?: unknown } | null;
     }[];
   };
 };
@@ -62,12 +72,25 @@ export async function sendAbandonedCartReminder(options: {
   if (!email) {
     return { ok: false, error: "No customer email on cart" };
   }
+  const optedOut = await prisma.emailPreference.findUnique({
+    where: { email: email.toLowerCase() },
+    select: { cartRemindersOptOut: true },
+  });
+  if (optedOut?.cartRemindersOptOut) {
+    return { ok: false, error: "Customer unsubscribed from cart reminders" };
+  }
+  if (!unsubscribeSecret()) {
+    return { ok: false, error: "Unsubscribe signing secret is not configured" };
+  }
   if (!recovery.recoveryToken) {
     return { ok: false, error: "Recovery token is missing" };
   }
 
   const stage = computeReminderStage(recovery);
   if (!stage) return { ok: false, error: "All reminder stages already sent" };
+  if (stage === "THIRD" && settings.thirdDelayHours <= 0) {
+    return { ok: false, error: "Third reminder is disabled" };
+  }
 
   const now = new Date();
   if (!options.force && recovery.lastReminderSentAt) {
@@ -79,29 +102,32 @@ export async function sendAbandonedCartReminder(options: {
 
   const currency = recovery.cart.items[0]?.product?.currency ?? "EUR";
   const total = cartTotal(recovery.cart.items);
-  const items = recovery.cart.items.map((item) => ({
-    productName: item.product?.name ?? "Product",
-    quantity: item.quantity,
-    lineTotal: new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency,
-    }).format(Number(item.unitPrice) * item.quantity),
-  }));
   const siteOrigin = process.env.NEXT_PUBLIC_APP_ORIGIN ?? "http://localhost:3000";
   const recoveryUrl = getRecoveryUrl(recovery.recoveryToken);
   const formattedCartTotal = new Intl.NumberFormat("en-US", {
     style: "currency",
     currency,
   }).format(total);
+  const locale = emailLocaleOf(recovery.cart.locale);
+  const unsubscribeUrl = `${siteOrigin.replace(/\/$/, "")}/api/email/unsubscribe?token=${encodeURIComponent(signCartReminderUnsubscribe(email))}`;
 
   const subject = getSubjectForStage(stage, settings);
   const result = await sendAbandonedCartTemplateEmail({
     to: email,
-    items,
+    items: recovery.cart.items.map((item) => ({
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+      total: { toString: () => (Number(item.unitPrice) * item.quantity).toFixed(2) },
+      product: item.product,
+      variant: item.variant,
+    })),
     cartTotal: formattedCartTotal,
     currency,
     cartUrl: recoveryUrl,
     siteOrigin,
+    customerName: recovery.customerName ?? recovery.user?.name,
+    locale,
+    unsubscribeUrl,
   });
 
   const logData: Omit<AbandonedCartReminderLog, "id"> = {
@@ -127,7 +153,8 @@ export async function sendAbandonedCartReminder(options: {
       reminderCount: { increment: 1 },
       lastReminderStage: stage,
       lastReminderSentAt: now,
-      nextReminderAt: calculateNextReminderAt(stage, now, settings),
+      nextReminderAt:
+        calculateNextReminderAt(stage, now, settings) ?? new Date("9999-01-01T00:00:00.000Z"),
     },
   });
   await prisma.cart.updateMany({
