@@ -16,6 +16,18 @@ CREATE TABLE "EmailPreference" (
     CONSTRAINT "EmailPreference_pkey" PRIMARY KEY ("email")
 );
 
+-- Existing paid and shipped orders must not look "unsent" after deploy.
+-- New orders created after this migration still have null timestamps and can be emailed.
+UPDATE "Order"
+SET "confirmationEmailSentAt" = "updatedAt"
+WHERE "confirmationEmailSentAt" IS NULL
+  AND "status" IN ('PAID', 'PROCESSING', 'SHIPPED');
+
+UPDATE "Order"
+SET "shippedEmailSentAt" = "updatedAt"
+WHERE "shippedEmailSentAt" IS NULL
+  AND "status" = 'SHIPPED';
+
 -- Only rewrite the stock abandoned-cart schedule. Custom admin values stay put.
 UPDATE "AbandonedCartSettings"
 SET

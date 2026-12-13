@@ -16,6 +16,11 @@ import {
   signCartReminderUnsubscribe,
   verifyCartReminderUnsubscribe,
 } from "@/lib/email-unsubscribe";
+import {
+  abandonedCartMaxAgeHours,
+  isWithinAbandonedCartWindow,
+  orderFollowsCartUpdate,
+} from "@/lib/abandoned-cart-guard";
 
 const templates = ["order-confirmation", "order-shipped", "cart-reminder"] as const;
 
@@ -102,6 +107,39 @@ describe("carrier tracking links", () => {
     expect(buildCarrierTrackingUrl("smartposti", "SP1")).toMatch(/^https:\/\/www\.smartposti\.lv\//);
     expect(buildCarrierTrackingUrl("other", "X")).toBeNull();
     expect(sanitizeTrackingUrl("javascript:alert(1)")).toBeNull();
+  });
+});
+
+describe("abandoned cart cron guard", () => {
+  const now = new Date("2026-12-13T12:00:00Z");
+
+  it("defaults the max age to 72 hours and ignores junk", () => {
+    expect(abandonedCartMaxAgeHours({})).toBe(72);
+    expect(abandonedCartMaxAgeHours({ ABANDONED_CART_MAX_AGE_HOURS: "48" })).toBe(48);
+    expect(abandonedCartMaxAgeHours({ ABANDONED_CART_MAX_AGE_HOURS: "0" })).toBe(72);
+  });
+
+  it("keeps carts that are idle but younger than the max age", () => {
+    const twoHoursAgo = new Date("2026-12-13T10:00:00Z");
+    const threeDaysAgo = new Date("2026-12-10T11:00:00Z");
+    const window = { minIdleMs: 2 * 60 * 60 * 1000, maxAgeHours: 72 };
+    expect(isWithinAbandonedCartWindow(twoHoursAgo, now, window)).toBe(true);
+    expect(isWithinAbandonedCartWindow(new Date("2026-12-13T11:30:00Z"), now, window)).toBe(false);
+    expect(isWithinAbandonedCartWindow(threeDaysAgo, now, window)).toBe(false);
+  });
+
+  it("skips a cart when that email ordered after the cart was updated", () => {
+    const updated = new Date("2026-12-13T09:00:00Z");
+    const orders = [
+      { email: "Buyer@Example.com", createdAt: new Date("2026-12-13T09:05:00Z") },
+    ];
+    expect(orderFollowsCartUpdate(updated, "buyer@example.com", orders)).toBe(true);
+    expect(
+      orderFollowsCartUpdate(updated, "buyer@example.com", [
+        { email: "buyer@example.com", createdAt: new Date("2026-12-13T08:00:00Z") },
+      ]),
+    ).toBe(false);
+    expect(orderFollowsCartUpdate(updated, null, orders)).toBe(false);
   });
 });
 

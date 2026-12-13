@@ -8,6 +8,11 @@ import type {
   AbandonedCartStatus,
 } from "@/app/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import {
+  abandonedCartMaxAgeHours,
+  isWithinAbandonedCartWindow,
+  orderFollowsCartUpdate,
+} from "@/lib/abandoned-cart-guard";
 
 type RecoveryWithCart = AbandonedCartRecovery & {
   cart: {
@@ -165,7 +170,10 @@ export async function getEligibleAbandonedRecoveries(
   if (!cfg.enabled) return [];
 
   const now = new Date();
-  const abandonedCutoff = new Date(now.getTime() - cfg.timeoutMinutes * 60 * 1000);
+  const minIdleMs = cfg.timeoutMinutes * 60 * 1000;
+  const maxAgeHours = abandonedCartMaxAgeHours();
+  const abandonedCutoff = new Date(now.getTime() - minIdleMs);
+  const oldestActivity = new Date(now.getTime() - maxAgeHours * 60 * 60 * 1000);
   const convertedSessions = await prisma.order.findMany({
     where: { sessionId: { not: null } },
     select: { sessionId: true },
@@ -175,7 +183,7 @@ export async function getEligibleAbandonedRecoveries(
   const recoveries = await prisma.abandonedCartRecovery.findMany({
     where: {
       status: { in: ["ACTIVE", "ABANDONED"] },
-      lastActivityAt: { lte: abandonedCutoff },
+      lastActivityAt: { lte: abandonedCutoff, gte: oldestActivity },
       OR: [{ nextReminderAt: null }, { nextReminderAt: { lte: now } }],
     },
     include: {
@@ -201,11 +209,34 @@ export async function getEligibleAbandonedRecoveries(
     orderBy: { lastActivityAt: "asc" },
   });
 
-  return recoveries.filter((r) => {
+  const candidates = recoveries.filter((r) => {
     if (!r.sessionId) return false;
     if (convertedSet.has(r.sessionId)) return false;
     if (!r.cart || r.cart.items.length === 0) return false;
+    if (!isWithinAbandonedCartWindow(r.lastActivityAt, now, { minIdleMs, maxAgeHours })) {
+      return false;
+    }
     return true;
+  });
+
+  const emails = [
+    ...new Set(
+      candidates
+        .map((r) => (r.email ?? r.cart.email ?? r.user?.email ?? "").trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  ];
+  const orders =
+    emails.length === 0
+      ? []
+      : await prisma.order.findMany({
+          where: { email: { in: emails, mode: "insensitive" } },
+          select: { email: true, createdAt: true },
+        });
+
+  return candidates.filter((r) => {
+    const email = r.email ?? r.cart.email ?? r.user?.email ?? null;
+    return !orderFollowsCartUpdate(r.cart.updatedAt, email, orders);
   });
 }
 
