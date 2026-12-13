@@ -143,6 +143,11 @@ export async function verifyAndCompleteMaksekeskusOrder(
     return "paid";
   }
 
+  // Hand-fulfilled orders (PROCESSING, SHIPPED, …) must not be rewritten or emailed.
+  if (order.status !== "REQUIRES_PAYMENT") {
+    return "pending";
+  }
+
   if (!order.maksekeskusTransactionId) {
     return "pending";
   }
@@ -157,8 +162,8 @@ export async function verifyAndCompleteMaksekeskusOrder(
     return "pending";
   }
 
-  await completeMaksekeskusOrder(order.id);
-  return "paid";
+  const updated = await completeMaksekeskusOrder(order.id);
+  return updated ? "paid" : "pending";
 }
 
 export async function verifyAndCompleteMaksekeskusOrderByNumber(

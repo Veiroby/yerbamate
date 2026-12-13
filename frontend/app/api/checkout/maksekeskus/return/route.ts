@@ -4,6 +4,7 @@ import {
   processMaksekeskusReturnPayload,
 } from "@/lib/maksekeskus-return";
 import { verifyAndCompleteMaksekeskusOrderByNumber } from "@/lib/maksekeskus-order";
+import { validatePaymentReturnMac } from "@/lib/maksekeskus";
 
 export const dynamic = "force-dynamic";
 
@@ -25,21 +26,40 @@ function successRedirect(request: Request, orderNumber: string, locale: string):
 
 async function handleReturn(request: Request): Promise<NextResponse> {
   const url = new URL(request.url);
-  const orderNumber = url.searchParams.get("orderNumber")?.trim() ?? "";
+  let orderNumber = url.searchParams.get("orderNumber")?.trim() ?? "";
   const locale = url.searchParams.get("locale")?.trim() ?? "";
+
+  const parsed = await parseMaksekeskusReturnRequest(request);
+  if (parsed) {
+    const macOk = await validatePaymentReturnMac(parsed.jsonString, parsed.mac);
+    if (macOk) {
+      await processMaksekeskusReturnPayload(parsed);
+      if (!orderNumber) {
+        orderNumber = orderNumberFromSignedReturn(parsed.jsonString);
+      }
+    } else if (orderNumber) {
+      // Browser return still carries our orderNumber. Confirm via the API
+      // when the signed payload cannot be used.
+      await verifyAndCompleteMaksekeskusOrderByNumber(orderNumber);
+    }
+  } else if (orderNumber) {
+    await verifyAndCompleteMaksekeskusOrderByNumber(orderNumber);
+  }
 
   if (!orderNumber) {
     return NextResponse.json({ error: "Missing order number" }, { status: 400 });
   }
 
-  const parsed = await parseMaksekeskusReturnRequest(request);
-  if (parsed) {
-    await processMaksekeskusReturnPayload(parsed);
-  } else {
-    await verifyAndCompleteMaksekeskusOrderByNumber(orderNumber);
-  }
-
   return successRedirect(request, orderNumber, locale);
+}
+
+function orderNumberFromSignedReturn(jsonString: string): string {
+  try {
+    const payload = JSON.parse(jsonString) as { reference?: unknown };
+    return typeof payload.reference === "string" ? payload.reference.trim() : "";
+  } catch {
+    return "";
+  }
 }
 
 export async function GET(request: Request) {
