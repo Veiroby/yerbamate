@@ -44,6 +44,40 @@ export type CreateTransactionParams = {
   customer?: { country?: string; locale?: string };
 };
 
+/**
+ * Create Transaction body.
+ * Docs: https://developer.makecommerce.net/api/create-transaction
+ * Return, cancel, and notification URLs are ignored unless nested under
+ * `transaction.transaction_url` as `{ url, method }` objects. Shop-level
+ * defaults on this merchant are null, so plain strings never produce a callback.
+ * `customer` is sent both beside `transaction` (official example, `ip` required)
+ * and inside it, which avoids a 400 on deployments that look in either place.
+ */
+export function buildCreateTransactionBody(params: CreateTransactionParams) {
+  const amountStr =
+    typeof params.amount === "number" ? params.amount.toFixed(2) : String(params.amount);
+  const customerPayload = {
+    ip: params.ip,
+    ...(params.customer ?? {}),
+  };
+
+  return {
+    transaction: {
+      amount: amountStr,
+      currency: params.currency,
+      reference: params.reference,
+      merchant_data: params.merchant_data,
+      customer: customerPayload,
+      transaction_url: {
+        return_url: { url: params.return_url, method: "GET" as const },
+        cancel_url: { url: params.cancel_url, method: "GET" as const },
+        notification_url: { url: params.notification_url, method: "POST" as const },
+      },
+    },
+    customer: customerPayload,
+  };
+}
+
 export type CreateTransactionResponse = {
   id: string;
   status?: string;
@@ -70,30 +104,7 @@ export async function createTransaction(
     return { ok: false, error: "Maksekeskus is not configured" };
   }
 
-  const amountStr = typeof params.amount === "number"
-    ? params.amount.toFixed(2)
-    : String(params.amount);
-
-  // MakeCommerce SDKs serialize CreateTransactionRequest(transaction, customer).
-  // In practice, some deployments validate `customer` at the top-level, others expect it under `transaction`.
-  // To be robust, we include BOTH. (Duplicate customer payload is small and avoids 400 missing customer.)
-  const customerPayload = {
-    ip: params.ip,
-    ...(params.customer ?? {}),
-  };
-  const body = {
-    transaction: {
-      amount: amountStr,
-      currency: params.currency,
-      return_url: params.return_url,
-      cancel_url: params.cancel_url,
-      notification_url: params.notification_url,
-      reference: params.reference,
-      merchant_data: params.merchant_data,
-      customer: customerPayload,
-    },
-    customer: customerPayload,
-  };
+  const body = buildCreateTransactionBody(params);
 
   const auth = Buffer.from(`${shopId}:${secretKey}`).toString("base64");
   const transactionUrl = buildTransactionUrl();
@@ -111,7 +122,12 @@ export async function createTransaction(
     const data = await res.json().catch(() => ({}));
 
     if (!res.ok) {
-      const d = (data ?? {}) as any;
+      const d = (data ?? {}) as {
+        message?: unknown;
+        error?: unknown;
+        errors?: unknown;
+        details?: unknown;
+      };
       const parts: string[] = [];
       const baseMsg =
         (typeof d.message === "string" && d.message) ||
@@ -123,7 +139,10 @@ export async function createTransaction(
       if (d.details) parts.push(`details=${JSON.stringify(d.details)}`);
       // Include minimal request shape for debugging (no secrets).
       parts.push(
-        `sentKeys=${JSON.stringify(Object.keys(body))}`,
+        `sentKeys=${JSON.stringify({
+          root: Object.keys(body),
+          transaction: Object.keys(body.transaction),
+        })}`,
       );
       return { ok: false, error: `Maksekeskus ${res.status}: ${parts.join(" | ")}` };
     }
