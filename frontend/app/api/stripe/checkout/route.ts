@@ -275,6 +275,7 @@ export async function POST(request: Request) {
     country: string;
     dpdPickupPointId?: string;
     dpdPickupPointName?: string;
+    locale?: "lv" | "en";
   };
 
   if (isDpdParcelMachine && dpdPickupPointId) {
@@ -324,6 +325,7 @@ export async function POST(request: Request) {
       country,
     };
   }
+  shippingAddress = { ...shippingAddress, locale: locale === "lv" ? "lv" : "en" };
 
   const order = await prisma.order.create({
     data: {

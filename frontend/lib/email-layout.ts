@@ -1,3 +1,5 @@
+import { getEmailCopy } from "./email-copy";
+
 /**
  * Shared HTML layout and helpers for Resend transactional and marketing emails.
  * Visuals follow the live storefront (Raiz / artist palette): Black Forest,
@@ -37,8 +39,8 @@ export function escapeHtml(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
-export function formatMoney(value: number, currency: string): string {
-  return new Intl.NumberFormat("en-US", {
+export function formatMoney(value: number, currency: string, locale: "en" | "lv" = "en"): string {
+  return new Intl.NumberFormat(locale === "lv" ? "lv-LV" : "en-US", {
     style: "currency",
     currency: currency || "USD",
   }).format(value);
@@ -67,6 +69,7 @@ type BrandedLayoutOptions = {
   footerNote?: string;
   /** Set false to omit "You subscribed…" line (order emails) */
   showSubscriptionFooter?: boolean;
+  locale?: "en" | "lv";
 };
 
 /**
@@ -82,9 +85,14 @@ export function brandedEmailLayout(opts: BrandedLayoutOptions): string {
     primaryCta,
     footerNote,
     showSubscriptionFooter = false,
+    locale,
   } = opts;
 
-  const safeOrigin = escapeHtml(siteOrigin);
+  const copy = getEmailCopy(locale);
+  const origin = siteOrigin.replace(/\/$/, "");
+  const shopPath = `/${copy.htmlLang}`;
+  const safeShop = escapeHtml(`${origin}${shopPath}`);
+  const safeProducts = escapeHtml(`${origin}${shopPath}/products`);
   const pre = escapeHtml(previewText.slice(0, 140));
   const logo = escapeHtml(emailLogoUrl(siteOrigin));
   const {
@@ -117,7 +125,7 @@ export function brandedEmailLayout(opts: BrandedLayoutOptions): string {
 
   const footerSubscription = showSubscriptionFooter
     ? `<p style="margin:0 0 12px;font-size:12px;line-height:1.6;color:${olive};">
-        You received this because you subscribed to YerbaTea updates.
+        ${escapeHtml(copy.subscribed)}
       </p>`
     : "";
 
@@ -126,7 +134,7 @@ export function brandedEmailLayout(opts: BrandedLayoutOptions): string {
     : "";
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${copy.htmlLang}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -143,7 +151,7 @@ export function brandedEmailLayout(opts: BrandedLayoutOptions): string {
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:${white};border:1px solid ${hairline};">
           <tr>
             <td style="background:${white};padding:28px 32px 20px;border-bottom:1px solid ${hairline};text-align:center;">
-              <a href="${safeOrigin}" style="text-decoration:none;">
+              <a href="${safeShop}" style="text-decoration:none;">
                 <img src="${logo}" alt="yerbatea" width="72" height="72" style="display:block;margin:0 auto 12px;width:72px;height:72px;border:0;">
                 <p style="margin:0;font-family:${EMAIL_FONT_SERIF};font-size:26px;font-weight:500;letter-spacing:0.02em;color:${forest};">
                   yerbatea
@@ -172,12 +180,12 @@ export function brandedEmailLayout(opts: BrandedLayoutOptions): string {
               ${footerNoteHtml}
               ${footerSubscription}
               <p style="margin:0 0 8px;font-size:12px;color:${olive};">
-                <a href="${safeOrigin}" style="color:${copper};font-weight:600;text-decoration:none;">Visit the shop</a>
+                <a href="${safeShop}" style="color:${copper};font-weight:600;text-decoration:none;">${escapeHtml(copy.visitShop)}</a>
                 <span style="color:${hairline};"> · </span>
-                <a href="${safeOrigin}/products" style="color:${olive};text-decoration:underline;">All products</a>
+                <a href="${safeProducts}" style="color:${olive};text-decoration:underline;">${escapeHtml(copy.allProducts)}</a>
               </p>
               <p style="margin:0;font-size:11px;color:${olive};">
-                © ${new Date().getFullYear()} yerbatea. All rights reserved.
+                © ${new Date().getFullYear()} yerbatea. ${escapeHtml(copy.copyright)}
               </p>
             </td>
           </tr>
