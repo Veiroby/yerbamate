@@ -1,4 +1,4 @@
-import { escapeHtml, formatMoney } from "@/lib/email-layout";
+import { EMAIL_BRAND, escapeHtml, formatMoney } from "@/lib/email-layout";
 import { renderDiscountRow, renderEmailItemRows, type EmailLineItem } from "@/lib/email-order-items";
 import { resolveTrackingLink } from "@/lib/tracking-links";
 
@@ -150,30 +150,30 @@ export function renderOrderItemsTableHtml(
     .map(
       (i) =>
         `<tr>
-          <td style="padding:10px 8px;border-bottom:1px solid #f5f5f4;font-size:14px;color:#44403c;">${escapeHtml(i.product?.name ?? "Item")}</td>
-          <td style="padding:10px 8px;border-bottom:1px solid #f5f5f4;text-align:center;font-size:14px;">${i.quantity}</td>
+          <td style="padding:10px 8px;border-bottom:1px solid ${EMAIL_BRAND.hairline};font-size:14px;color:${EMAIL_BRAND.forest};">${escapeHtml(i.product?.name ?? "Item")}</td>
+          <td style="padding:10px 8px;border-bottom:1px solid ${EMAIL_BRAND.hairline};text-align:center;font-size:14px;">${i.quantity}</td>
           ${
             showUnitPrice
-              ? `<td style="padding:10px 8px;border-bottom:1px solid #f5f5f4;text-align:right;font-size:14px;">${escapeHtml(formatMoney(Number(i.unitPrice.toString()), currency))}</td>`
+              ? `<td style="padding:10px 8px;border-bottom:1px solid ${EMAIL_BRAND.hairline};text-align:right;font-size:14px;">${escapeHtml(formatMoney(Number(i.unitPrice.toString()), currency))}</td>`
               : ""
           }
-          <td style="padding:10px 8px;border-bottom:1px solid #f5f5f4;text-align:right;font-size:14px;font-weight:600;">${escapeHtml(formatMoney(Number(i.total.toString()), currency))}</td>
+          <td style="padding:10px 8px;border-bottom:1px solid ${EMAIL_BRAND.hairline};text-align:right;font-size:14px;font-weight:600;">${escapeHtml(formatMoney(Number(i.total.toString()), currency))}</td>
         </tr>`,
     )
     .join("");
 
   const unitHeader = showUnitPrice
-    ? `<th align="right" style="padding:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#78716c;">Price</th>`
+    ? `<th align="right" style="padding:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.16em;color:${EMAIL_BRAND.olive};">Price</th>`
     : "";
 
   return `
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-bottom:8px;">
     <thead>
-      <tr style="border-bottom:2px solid #e7e5e4;">
-        <th align="left" style="padding:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#78716c;">Product</th>
-        <th style="padding:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#78716c;">Qty</th>
+      <tr style="border-bottom:2px solid ${EMAIL_BRAND.hairline};">
+        <th align="left" style="padding:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.16em;color:${EMAIL_BRAND.olive};">Product</th>
+        <th style="padding:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.16em;color:${EMAIL_BRAND.olive};">Qty</th>
         ${unitHeader}
-        <th align="right" style="padding:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#78716c;">Total</th>
+        <th align="right" style="padding:8px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.16em;color:${EMAIL_BRAND.olive};">Total</th>
       </tr>
     </thead>
     <tbody>${rows}</tbody>
@@ -190,8 +190,8 @@ export function renderOrderSummaryHtml(options: {
   const { currency } = options;
   const row = (label: string, value: string) =>
     `<tr>
-      <td style="padding:6px 0;font-size:14px;color:#78716c;">${escapeHtml(label)}</td>
-      <td style="padding:6px 0;text-align:right;font-size:14px;color:#44403c;">${escapeHtml(value)}</td>
+      <td style="padding:6px 0;font-size:14px;color:${EMAIL_BRAND.olive};">${escapeHtml(label)}</td>
+      <td style="padding:6px 0;text-align:right;font-size:14px;color:${EMAIL_BRAND.forest};">${escapeHtml(value)}</td>
     </tr>`;
 
   return `
@@ -200,8 +200,8 @@ export function renderOrderSummaryHtml(options: {
     ${row("Shipping", formatMoney(Number(options.shippingCost.toString()), currency))}
     ${row("Tax", formatMoney(Number(options.tax.toString()), currency))}
     <tr>
-      <td style="padding:10px 0 0;font-size:16px;font-weight:700;color:#134e4a;">Total</td>
-      <td style="padding:10px 0 0;text-align:right;font-size:16px;font-weight:700;color:#134e4a;">${escapeHtml(formatMoney(Number(options.total), currency))}</td>
+      <td style="padding:10px 0 0;font-size:16px;font-weight:700;color:${EMAIL_BRAND.forest};">Total</td>
+      <td style="padding:10px 0 0;text-align:right;font-size:16px;font-weight:700;color:${EMAIL_BRAND.forest};">${escapeHtml(formatMoney(Number(options.total), currency))}</td>
     </tr>
   </table>`;
 }
@@ -220,7 +220,7 @@ export function renderOrderDetailsHtml(input: OrderEmailBlockInput): string {
 
 export function renderShippingAddressHtml(shippingAddress: unknown): string {
   if (!shippingAddress || typeof shippingAddress !== "object" || Array.isArray(shippingAddress)) {
-    return `<p style="margin:0;font-size:14px;color:#78716c;">—</p>`;
+    return `<p style="margin:0;font-size:14px;color:${EMAIL_BRAND.olive};">—</p>`;
   }
   const addr = shippingAddress as Record<string, unknown>;
   const lines: string[] = [];
@@ -238,10 +238,10 @@ export function renderShippingAddressHtml(shippingAddress: unknown): string {
   push(addr.phone);
 
   if (lines.length === 0) {
-    return `<p style="margin:0;font-size:14px;color:#78716c;">—</p>`;
+    return `<p style="margin:0;font-size:14px;color:${EMAIL_BRAND.olive};">—</p>`;
   }
 
-  return `<p style="margin:0;font-size:14px;line-height:1.65;color:#44403c;">${lines.map((l) => escapeHtml(l)).join("<br>")}</p>`;
+  return `<p style="margin:0;font-size:14px;line-height:1.65;color:${EMAIL_BRAND.forest};">${lines.map((l) => escapeHtml(l)).join("<br>")}</p>`;
 }
 
 export function renderTrackingBlockHtml(options: {
@@ -250,18 +250,18 @@ export function renderTrackingBlockHtml(options: {
 }): string {
   const number = options.trackingNumber?.trim();
   if (!number) {
-    return `<p style="margin:0;font-size:14px;color:#78716c;">Tracking will be available once your parcel is registered with the carrier.</p>`;
+    return `<p style="margin:0;font-size:14px;color:${EMAIL_BRAND.olive};">Tracking will be available once your parcel is registered with the carrier.</p>`;
   }
   const url = options.trackingUrl?.trim();
   const link = url
-    ? `<a href="${escapeHtml(url)}" style="color:#0d9488;font-weight:600;text-decoration:none;">Track your parcel</a>`
+    ? `<a href="${escapeHtml(url)}" style="color:${EMAIL_BRAND.copper};font-weight:600;text-decoration:none;">Track your parcel</a>`
     : "";
   return `
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;border-radius:12px;background:#f0fdfa;border:1px solid #99f6e4;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;background:${EMAIL_BRAND.cornsilk};border:1px solid ${EMAIL_BRAND.hairline};">
     <tr>
-      <td style="padding:16px 18px;font-size:14px;line-height:1.65;color:#44403c;">
-        <p style="margin:0 0 6px;font-weight:600;color:#134e4a;">Tracking number</p>
-        <p style="margin:0;font-family:ui-monospace,monospace;font-size:15px;color:#1c1917;">${escapeHtml(number)}</p>
+      <td style="padding:16px 18px;font-size:14px;line-height:1.65;color:${EMAIL_BRAND.forest};">
+        <p style="margin:0 0 6px;font-weight:600;color:${EMAIL_BRAND.forest};">Tracking number</p>
+        <p style="margin:0;font-family:ui-monospace,monospace;font-size:15px;color:${EMAIL_BRAND.forest};">${escapeHtml(number)}</p>
         ${link ? `<p style="margin:10px 0 0;">${link}</p>` : ""}
       </td>
     </tr>
@@ -270,14 +270,14 @@ export function renderTrackingBlockHtml(options: {
 
 export function renderWireTransferPaymentBlockHtml(orderNumber: string, total: string, currency: string): string {
   return `
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;border-radius:12px;background:#fafaf9;border:1px solid #e7e5e4;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;background:${EMAIL_BRAND.cornsilk};border:1px solid ${EMAIL_BRAND.hairline};">
     <tr>
-      <td style="padding:18px 20px;font-family:system-ui,-apple-system,sans-serif;font-size:14px;line-height:1.7;color:#44403c;">
-        <p style="margin:0 0 8px;font-weight:600;color:#1c1917;">Payment details</p>
+      <td style="padding:18px 20px;font-family:system-ui,-apple-system,sans-serif;font-size:14px;line-height:1.7;color:${EMAIL_BRAND.forest};">
+        <p style="margin:0 0 8px;font-weight:600;color:${EMAIL_BRAND.forest};">Payment details</p>
         <p style="margin:0;">Bank: Swedbank</p>
         <p style="margin:4px 0 0;">IBAN: LV30HABA0551057129470</p>
         <p style="margin:4px 0 0;">Reference: <span style="font-family:ui-monospace,monospace;">${escapeHtml(orderNumber)}</span></p>
-        <p style="margin:12px 0 0;font-weight:600;color:#0d9488;">Amount: ${escapeHtml(formatMoney(Number(total), currency))}</p>
+        <p style="margin:12px 0 0;font-weight:600;color:${EMAIL_BRAND.copper};">Amount: ${escapeHtml(formatMoney(Number(total), currency))}</p>
       </td>
     </tr>
   </table>`;
