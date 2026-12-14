@@ -1,10 +1,13 @@
 "use client";
 
-import { createContext, useContext, useState, useCallback, useEffect, ReactNode } from "react";
-import { CountryCode, CurrencyCode, DEFAULT_COUNTRY, DEFAULT_CURRENCY, EU_COUNTRIES } from "./locale-data";
+import { createContext, useContext, useState, useCallback, useSyncExternalStore, ReactNode } from "react";
+import { CountryCode, CurrencyCode, DEFAULT_COUNTRY, DEFAULT_CURRENCY, CURRENCIES } from "./locale-data";
+import { isShipToCountry, writeMarketCountry } from "./store-market";
 
 const STORAGE_KEY_COUNTRY = "yerbatea-country";
 const STORAGE_KEY_CURRENCY = "yerbatea-currency";
+const COUNTRY_EVENT = "yerbatea-country-change";
+const CURRENCY_EVENT = "yerbatea-currency-change";
 
 type LocaleContextType = {
   country: CountryCode;
@@ -15,65 +18,69 @@ type LocaleContextType = {
 
 const LocaleContext = createContext<LocaleContextType | null>(null);
 
-export function LocaleProvider({ children }: { children: ReactNode }) {
-  const [country, setCountryState] = useState<CountryCode>(DEFAULT_COUNTRY);
-  const [currency, setCurrencyState] = useState<CurrencyCode>(DEFAULT_CURRENCY);
-  const [mounted, setMounted] = useState(false);
+function readStoredCountry(): CountryCode {
+  const stored = localStorage.getItem(STORAGE_KEY_COUNTRY);
+  return isShipToCountry(stored) ? stored : DEFAULT_COUNTRY;
+}
 
-  useEffect(() => {
-    const storedCountry = localStorage.getItem(STORAGE_KEY_COUNTRY) as CountryCode | null;
-    const storedCurrency = localStorage.getItem(STORAGE_KEY_CURRENCY) as CurrencyCode | null;
+function readStoredCurrency(): CurrencyCode {
+  const stored = localStorage.getItem(STORAGE_KEY_CURRENCY);
+  if (stored && CURRENCIES.some((entry) => entry.value === stored)) return stored as CurrencyCode;
+  return DEFAULT_CURRENCY;
+}
 
-    if (storedCountry) {
-      setCountryState(storedCountry);
-    } else if (typeof window !== "undefined") {
-      // Best-effort browser-based country detection from locale, e.g. \"en-GB\" -> \"GB\"
-      const locales = (navigator.languages && navigator.languages.length > 0)
-        ? navigator.languages
-        : [navigator.language];
-      const fromLocale = locales
-        .map((loc) => loc.split("-").pop()?.toUpperCase())
-        .find((code): code is string => !!code) as string | undefined;
+function subscribeCountry(onChange: () => void) {
+  const stored = localStorage.getItem(STORAGE_KEY_COUNTRY);
+  if (isShipToCountry(stored)) writeMarketCountry(stored);
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === STORAGE_KEY_COUNTRY) onChange();
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener(COUNTRY_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener(COUNTRY_EVENT, onChange);
+  };
+}
 
-      if (fromLocale) {
-        // Only apply if it matches a known CountryCode
-        if ((EU_COUNTRIES as readonly { value: string; label: string }[]).some((c) => c.value === fromLocale)) {
-          setCountryState(fromLocale as CountryCode);
-          localStorage.setItem(STORAGE_KEY_COUNTRY, fromLocale);
-        }
-      }
-    }
+function subscribeCurrency(onChange: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === STORAGE_KEY_CURRENCY) onChange();
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener(CURRENCY_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener(CURRENCY_EVENT, onChange);
+  };
+}
 
-    if (storedCurrency) {
-      setCurrencyState(storedCurrency);
-    }
-    setMounted(true);
-  }, []);
+export function LocaleProvider({
+  children,
+  initialCountry,
+}: {
+  children: ReactNode;
+  initialCountry?: CountryCode;
+}) {
+  const storedCountry = useSyncExternalStore(subscribeCountry, readStoredCountry, () => DEFAULT_COUNTRY);
+  const storedCurrency = useSyncExternalStore(subscribeCurrency, readStoredCurrency, () => DEFAULT_CURRENCY);
+  const [countryOverride, setCountryOverride] = useState<CountryCode | null>(null);
+  const [currencyOverride, setCurrencyOverride] = useState<CurrencyCode | null>(null);
+  const country = countryOverride ?? initialCountry ?? storedCountry;
+  const currency = currencyOverride ?? storedCurrency;
 
   const setCountry = useCallback((newCountry: CountryCode) => {
-    setCountryState(newCountry);
+    setCountryOverride(newCountry);
     localStorage.setItem(STORAGE_KEY_COUNTRY, newCountry);
+    writeMarketCountry(newCountry);
+    window.dispatchEvent(new Event(COUNTRY_EVENT));
   }, []);
 
   const setCurrency = useCallback((newCurrency: CurrencyCode) => {
-    setCurrencyState(newCurrency);
+    setCurrencyOverride(newCurrency);
     localStorage.setItem(STORAGE_KEY_CURRENCY, newCurrency);
+    window.dispatchEvent(new Event(CURRENCY_EVENT));
   }, []);
-
-  if (!mounted) {
-    return (
-      <LocaleContext.Provider
-        value={{
-          country: DEFAULT_COUNTRY,
-          currency: DEFAULT_CURRENCY,
-          setCountry: () => {},
-          setCurrency: () => {},
-        }}
-      >
-        {children}
-      </LocaleContext.Provider>
-    );
-  }
 
   return (
     <LocaleContext.Provider value={{ country, currency, setCountry, setCurrency }}>

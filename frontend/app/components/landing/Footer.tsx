@@ -8,6 +8,7 @@ import { BrandLockup } from "@/app/components/storefront/brand-lockup";
 import { categoryHref, categoryLabel, useCategoryNav, useInstagramUsername } from "@/app/components/storefront/category-nav";
 import { contentAttrs } from "@/lib/content-attrs";
 import { contentHref } from "@/lib/content-href";
+import { RegionSwitcher } from "@/app/components/store-region/store-region";
 
 const discoverLinks = [
   { id: "footer.roots", labelKey: "design.navRoots", hrefKey: "design.navRootsHref" },
@@ -49,6 +50,7 @@ export function Footer({ locale }: { locale: Locale }) {
             <Link href={`${prefix}/privacy`} className="store-link text-cream">{t("footer.privacy")}</Link>
             <Link href={`${prefix}/terms`} className="store-link text-cream">{t("footer.termsOfService")}</Link>
             <Link href={`${prefix}/contact`} className="store-link text-cream">{t("footer.contact")}</Link>
+            <RegionSwitcher variant="text" tone="cream" />
           </nav>
         </div>
       </footer>
@@ -190,6 +192,7 @@ export function Footer({ locale }: { locale: Locale }) {
             <Link href={switchLocalePath} className="store-link">
               {locale.toUpperCase()}
             </Link>
+            <RegionSwitcher variant="text" tone="cream" />
           </nav>
           <p className="text-[12px]" {...contentAttrs("footer.region", "design.region", t("design.region"))}>
             {t("design.region")}

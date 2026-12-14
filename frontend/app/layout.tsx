@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Script from "next/script";
+import { cookies } from "next/headers";
 import { Cormorant_Garamond, Inter } from "next/font/google";
 import "./globals.css";
 import { CookieConsent } from "@/app/components/cookie-consent";
 import { Toaster } from "sonner";
 import { Providers } from "./providers";
 import { getTranslations } from "@/lib/i18n";
+import { MARKET_COUNTRY_COOKIE, savedCountryFromCookie } from "@/lib/store-market";
 import enDefaults from "@/locales/en.json";
 import lvDefaults from "@/locales/lv.json";
 
@@ -81,6 +83,9 @@ export default async function RootLayout({
     console.error("[cookie-copy]", error);
   }
 
+  const jar = await cookies();
+  const initialCountry = savedCountryFromCookie(jar.get(MARKET_COUNTRY_COOKIE)?.value) ?? undefined;
+
   return (
     <html lang="en">
       <body
@@ -103,7 +108,7 @@ export default async function RootLayout({
           </>
         ) : null}
 
-        <Providers>
+        <Providers initialCountry={initialCountry}>
           {children}
           <CookieConsent copy={cookieCopy} />
         </Providers>

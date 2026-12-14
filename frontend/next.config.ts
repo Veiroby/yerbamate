@@ -89,6 +89,8 @@ const telegramMiniAppHeaders = [
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  // geoip-lite reads its data files from the package directory at runtime.
+  serverExternalPackages: ["geoip-lite"],
   // Use this directory as workspace root so Next doesn't infer parent (multiple lockfiles).
   turbopack: {
     root: path.join(__dirname),

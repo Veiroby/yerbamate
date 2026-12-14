@@ -8,6 +8,7 @@ import { useTranslation } from "@/lib/translation-context";
 import type { Locale } from "@/lib/locale";
 import { BrandLockup } from "@/app/components/storefront/brand-lockup";
 import { categoryHref, categoryLabel, NAV_CATEGORY_LIMIT, useCategoryNav } from "@/app/components/storefront/category-nav";
+import { RegionSwitcher } from "@/app/components/store-region/store-region";
 import { contentAttrs } from "@/lib/content-attrs";
 
 type SiteHeaderProps = {
@@ -97,7 +98,8 @@ export function SiteHeader({ user, locale }: SiteHeaderProps) {
 
           <BrandLockup href={prefix} navBack={!isHome} label={t("footer.brandName")} contentId="header.brand" />
 
-          <div className="flex min-h-11 flex-1 items-center justify-end gap-[26px] text-[13px] leading-[1.5]">
+          <div className="flex min-h-11 flex-1 items-center justify-end gap-4 text-[13px] leading-[1.5] lg:gap-[26px]">
+            <RegionSwitcher />
             <Link
               href={`${prefix}/search`}
               className="store-link hidden lg:inline"
@@ -127,6 +129,7 @@ export function SiteHeader({ user, locale }: SiteHeaderProps) {
                 {categoryLabel(category, t)}
               </Link>
             ))}
+            <RegionSwitcher variant="menu" onOpen={() => setMenuOpen(false)} />
           </nav>
         </div>
       ) : null}
