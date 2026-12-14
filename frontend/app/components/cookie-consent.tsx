@@ -5,8 +5,9 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { contentAttrs } from "@/lib/content-attrs";
 import { contentHref } from "@/lib/content-href";
+import { GA_CONSENT_STORAGE_KEY, updateAnalyticsConsent } from "@/lib/ga4";
 
-const CONSENT_KEY = "yerbatea_cookie_consent";
+const CONSENT_KEY = GA_CONSENT_STORAGE_KEY;
 
 export function CookieConsent({ copy }: { copy: { en: Record<string, string>; lv: Record<string, string> } }) {
   const [visible, setVisible] = useState(false);
@@ -31,11 +32,13 @@ export function CookieConsent({ copy }: { copy: { en: Record<string, string>; lv
   const accept = () => {
     localStorage.setItem(CONSENT_KEY, "accepted");
     setVisible(false);
+    updateAnalyticsConsent(true);
   };
 
   const reject = () => {
     localStorage.setItem(CONSENT_KEY, "rejected");
     setVisible(false);
+    updateAnalyticsConsent(false);
   };
 
   // Telegram Mini App has its own surface — don't cover /tg with the store banner.

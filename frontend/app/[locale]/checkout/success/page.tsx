@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { SiteHeader } from "@/app/components/site-header";
 import { Footer } from "@/app/components/landing/Footer";
 import { CheckoutSuccessConfirmation } from "@/app/components/checkout/CheckoutSuccessConfirmation";
+import { Ga4PurchaseTracker } from "@/app/components/ga4-events";
 import { getCurrentUser } from "@/lib/auth";
 import { hasAdminAccess } from "@/lib/admin-access";
 import { isValidLocale, getTranslations, createT } from "@/lib/i18n";
@@ -11,7 +12,13 @@ import { verifyAndCompleteMaksekeskusOrderByNumber } from "@/lib/maksekeskus-ord
 
 type Props = {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ session_id?: string; provider?: string; orderNumber?: string }>;
+  searchParams: Promise<{
+    session_id?: string;
+    provider?: string;
+    orderNumber?: string;
+    pt?: string;
+    tx?: string;
+  }>;
 };
 
 export const dynamic = "force-dynamic";
@@ -20,7 +27,13 @@ export default async function CheckoutSuccessPage({ params, searchParams }: Prop
   const { locale } = await params;
   if (!isValidLocale(locale)) return null;
   const user = await getCurrentUser();
-  const { session_id: sessionId, provider, orderNumber: orderNumberParam } = await searchParams;
+  const {
+    session_id: sessionId,
+    provider,
+    orderNumber: orderNumberParam,
+    pt: purchaseToken,
+    tx: transactionId,
+  } = await searchParams;
 
   const translations = await getTranslations(locale);
   const t = createT(translations);
@@ -68,9 +81,19 @@ export default async function CheckoutSuccessPage({ params, searchParams }: Prop
   }
 
   const prefix = `/${locale}`;
+  const trackMaksekeskus = provider === "maksekeskus" && Boolean(orderNumber);
+  const trackStripe = provider !== "maksekeskus" && Boolean(sessionId);
 
   return (
     <div className="min-h-screen bg-cream text-forest">
+      {trackMaksekeskus || trackStripe ? (
+        <Ga4PurchaseTracker
+          orderNumber={orderNumber}
+          stripeSessionId={trackStripe ? sessionId : null}
+          purchaseToken={trackMaksekeskus ? purchaseToken : null}
+          transactionId={trackMaksekeskus ? transactionId : null}
+        />
+      ) : null}
       <CheckoutSuccessConfirmation
         title={t("checkout.successModalTitle")}
         message={message}

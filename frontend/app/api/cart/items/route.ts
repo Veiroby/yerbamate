@@ -148,6 +148,7 @@ export async function POST(request: Request) {
       imageUrl: product.images[0]?.url ?? null,
       weight: product.weight,
       price: Number(product.price),
+      unitPrice: chargedUnitPrice(product.price, product.bottleDeposit),
       currency: product.currency,
     });
   }

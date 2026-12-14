@@ -15,6 +15,7 @@ import {
 } from "@/lib/shipping/local-pickup";
 import { getShippingSettings } from "@/lib/shipping/settings";
 import { allocateNextInvoiceOrderNumber } from "@/lib/invoice-number";
+import { withGa4PurchaseToken } from "@/lib/ga4-purchase-token";
 import {
   isMaksekeskusConfigured,
   createTransaction,
@@ -398,7 +399,10 @@ export async function POST(request: Request) {
     amount: total,
     currency,
     ip: getClientIp(request),
-    return_url: `${origin}/api/checkout/maksekeskus/return?orderNumber=${encodeURIComponent(order.orderNumber)}&locale=${encodeURIComponent(locale || "en")}`,
+    return_url: withGa4PurchaseToken(
+      `${origin}/api/checkout/maksekeskus/return?orderNumber=${encodeURIComponent(order.orderNumber)}&locale=${encodeURIComponent(locale || "en")}`,
+      order.orderNumber,
+    ),
     cancel_url: `${origin}${pathPrefix}/cart`,
     notification_url: `${origin}/api/checkout/maksekeskus/notify`,
     reference: order.orderNumber,

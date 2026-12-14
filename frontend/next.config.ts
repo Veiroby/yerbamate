@@ -1,14 +1,15 @@
 import type { NextConfig } from "next";
 import path from "node:path";
+import { GA4_CONNECT_SRC, GA4_IMG_SRC, GA4_SCRIPT_SRC } from "./lib/csp";
 
 const cspDirectives = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com https://www.googletagmanager.com https://www.google-analytics.com https://editor.unlayer.com https://*.unlayer.com https://www.instagram.com",
+  `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com ${GA4_SCRIPT_SRC.join(" ")} https://editor.unlayer.com https://*.unlayer.com https://www.instagram.com`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://images.unsplash.com https://*.stripe.com https://www.google-analytics.com https://www.googletagmanager.com https://*.maksekeskus.ee https://*.makecommerce.net https://*.makecommerce.ee https://*.cdninstagram.com https://*.fbcdn.net https://*.instagram.com",
+  `img-src 'self' data: blob: https://images.unsplash.com https://*.stripe.com ${GA4_IMG_SRC.join(" ")} https://*.maksekeskus.ee https://*.makecommerce.net https://*.makecommerce.ee https://*.cdninstagram.com https://*.fbcdn.net https://*.instagram.com`,
   // Perplexity browser extension injects fonts on the page; allow to avoid noisy CSP console errors.
   "font-src 'self' data: https://fonts.gstatic.com https://r2cdn.perplexity.ai",
-  "connect-src 'self' https://api.stripe.com https://*.stripe.com https://eserviss.dpd.lv https://www.google-analytics.com https://www.googletagmanager.com https://region1.google-analytics.com https://editor.unlayer.com https://*.unlayer.com",
+  `connect-src 'self' https://api.stripe.com https://*.stripe.com https://eserviss.dpd.lv ${GA4_CONNECT_SRC.join(" ")} https://editor.unlayer.com https://*.unlayer.com`,
   "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com https://editor.unlayer.com https://*.unlayer.com https://www.instagram.com",
   "object-src 'none'",
   "base-uri 'self'",

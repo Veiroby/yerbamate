@@ -8,6 +8,7 @@ import { hasAdminAccess } from "@/lib/admin-access";
 import { SiteHeader } from "@/app/components/site-header";
 import { Footer } from "@/app/components/landing/Footer";
 import { AddToCartForm } from "@/app/products/[slug]/add-to-cart-form";
+import { Ga4ViewItem } from "@/app/components/ga4-events";
 import { ProductReviewsSection } from "@/app/products/[slug]/product-reviews-section";
 import { ProductGallery } from "@/app/components/storefront/product-gallery";
 import { BrewingGuide } from "@/app/components/storefront/brewing-guide";
@@ -271,6 +272,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   return (
     <div className="min-h-screen bg-cream text-forest">
+      <Ga4ViewItem
+        itemId={product.id}
+        itemName={product.name}
+        price={payPrice}
+        currency={product.currency}
+        category={product.category?.slug}
+      />
       <SiteHeader user={user ? { isAdmin: hasAdminAccess(user) } : null} locale={locale} />
 
       <section className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-6 py-6 lg:gap-8 lg:px-16 lg:py-10">
