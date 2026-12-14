@@ -123,6 +123,7 @@ export async function POST(request: Request) {
     where: { id: cart.id },
     data: {
       email: email.trim().toLowerCase(),
+      locale: locale === "en" ? "en" : "lv",
       userId: cart.userId ?? currentUser?.id ?? undefined,
     },
   });
@@ -176,6 +177,7 @@ export async function POST(request: Request) {
         currency: product.currency,
         unitPrice: chargedUnitPrice(product.price, product.bottleDeposit),
         quantity: item.quantity,
+        variantId: item.variantId,
         bundleOffers: product.bundleOffers.map((b) => ({
           minQuantity: b.minQuantity,
           discountPercent: b.discountPercent,
@@ -338,6 +340,7 @@ export async function POST(request: Request) {
     data: {
       orderNumber: await allocateNextInvoiceOrderNumber(),
       email,
+      locale: locale === "en" ? "en" : "lv",
       sessionId,
       status: "REQUIRES_PAYMENT",
       customerType,
@@ -358,6 +361,7 @@ export async function POST(request: Request) {
       items: {
         create: validatedItems.map((item) => ({
           productId: item.productId,
+          variantId: item.variantId,
           quantity: item.quantity,
           unitPrice: item.unitPrice,
           total: item.unitPrice * item.quantity,

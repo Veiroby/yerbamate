@@ -99,8 +99,8 @@ describe("shipping service", () => {
       {
         quantity: 1,
         product: { shippingWeightKg: 0.5, weight: null },
-      },
-    ] as never);
+      } as never,
+    ]);
 
     const methods = await getAvailableShippingMethods(
       { country: "DE" },

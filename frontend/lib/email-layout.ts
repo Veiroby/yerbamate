@@ -1,32 +1,35 @@
 /**
- * Shared HTML layout and helpers for Resend transactional and marketing emails.
- * Visuals follow the live storefront (Raiz / artist palette): Black Forest,
- * Olive Leaf, Cornsilk, Light Caramel, Copper; Fraunces-like serif + sans body.
- * Table-based outer structure improves rendering in common email clients.
+ * Shared HTML shell for customer emails that are not one of the three Artist files
+ * (confirmation, shipped, cart reminder). Same palette, wordmark and footer as those
+ * templates: forest #233d32, cream #f6f3ea, terracotta #ba492e.
  */
 
-/** Storefront CSS tokens from app/globals.css */
 export const EMAIL_BRAND = {
-  olive: "#606C38",
-  forest: "#283618",
-  cornsilk: "#FEFAE0",
-  caramel: "#DDA15E",
-  copper: "#BC6C25",
-  copperHover: "#a55a1f",
-  white: "#FFFFFF",
-  muted: "#606C38",
-  body: "#283618",
-  hairline: "#e8e0d0",
+  forest: "#233d32",
+  cream: "#f6f3ea",
+  page: "#ece8db",
+  terracotta: "#ba492e",
+  muted: "#667065",
+  sage: "#e7e9dd",
+  panel: "#fffcf4",
+  rule: "#c7cdbf",
+  footerText: "#f6f3ea",
+  footerMuted: "#c9d2c4",
+  /** Aliases so older call sites keep compiling against the Artist colours. */
+  olive: "#667065",
+  copper: "#ba492e",
+  cornsilk: "#f6f3ea",
+  white: "#fffcf4",
+  hairline: "#c7cdbf",
 } as const;
 
 export const EMAIL_FONT_SERIF =
-  "Georgia,'Times New Roman',Times,ui-serif,serif";
-export const EMAIL_FONT_SANS =
-  "system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
+  "'Cormorant Garamond',Georgia,'Times New Roman',serif";
+export const EMAIL_FONT_SANS = "Inter,Arial,Helvetica,sans-serif";
 
 export function emailLogoUrl(siteOrigin: string): string {
   const base = siteOrigin.replace(/\/$/, "");
-  return `${base}/images/yerbatea-logo.png`;
+  return `${base}/email/yerbatea-wordmark.png`;
 }
 
 export function escapeHtml(s: string): string {
@@ -65,12 +68,13 @@ type BrandedLayoutOptions = {
   primaryCta?: { label: string; href: string };
   /** Extra footer line above the standard legal */
   footerNote?: string;
-  /** Set false to omit "You subscribed…" line (order emails) */
+  /** Set false to omit the subscription line (transactional emails) */
   showSubscriptionFooter?: boolean;
+  locale?: "lv" | "en";
 };
 
 /**
- * YerbaTea branded shell matching the public shop (logo lockup, forest/copper).
+ * Artist shell: forest header with the cream wordmark, cream body, terracotta button, forest footer.
  */
 export function brandedEmailLayout(opts: BrandedLayoutOptions): string {
   const {
@@ -82,26 +86,31 @@ export function brandedEmailLayout(opts: BrandedLayoutOptions): string {
     primaryCta,
     footerNote,
     showSubscriptionFooter = false,
+    locale = "lv",
   } = opts;
 
-  const safeOrigin = escapeHtml(siteOrigin);
+  const origin = siteOrigin.replace(/\/$/, "");
+  const safeOrigin = escapeHtml(origin);
   const pre = escapeHtml(previewText.slice(0, 140));
-  const logo = escapeHtml(emailLogoUrl(siteOrigin));
+  const logo = escapeHtml(emailLogoUrl(origin));
   const {
     forest,
-    olive,
-    cornsilk,
-    copper,
-    white,
-    hairline,
+    cream,
+    page,
+    terracotta,
+    muted,
+    footerText,
+    footerMuted,
   } = EMAIL_BRAND;
+  const tagline = locale === "en" ? "YERBA MATE IN LATVIA" : "YERBA MATE LATVIJĀ";
+  const signOff = "Labas lapas. Silts ūdens. Brīdis tev.";
 
   const ctaBlock = primaryCta
     ? `
-  <table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0 8px;">
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 8px;">
     <tr>
-      <td style="border-radius:9999px;background:${copper};">
-        <a href="${escapeHtml(primaryCta.href)}" style="display:inline-block;padding:14px 28px;font-family:${EMAIL_FONT_SANS};font-size:14px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:${white};text-decoration:none;border-radius:9999px;">
+      <td align="center" bgcolor="${terracotta}" style="background-color:${terracotta};">
+        <a href="${escapeHtml(primaryCta.href)}" style="display:inline-block;padding:14px 22px;font-family:${EMAIL_FONT_SANS};font-size:14px;line-height:20px;font-weight:600;color:${cream};text-decoration:none;background-color:${terracotta};">
           ${escapeHtml(primaryCta.label)}
         </a>
       </td>
@@ -110,75 +119,70 @@ export function brandedEmailLayout(opts: BrandedLayoutOptions): string {
     : "";
 
   const eyebrowHtml = eyebrow
-    ? `<p style="margin:0 0 8px;font-family:${EMAIL_FONT_SANS};font-size:11px;font-weight:600;letter-spacing:0.16em;text-transform:uppercase;color:${olive};">
+    ? `<p style="margin:0 0 14px;font-family:${EMAIL_FONT_SANS};font-size:10px;line-height:15px;font-weight:600;letter-spacing:1.8px;text-transform:uppercase;color:${terracotta};">
         ${escapeHtml(eyebrow)}
       </p>`
     : "";
 
   const footerSubscription = showSubscriptionFooter
-    ? `<p style="margin:0 0 12px;font-size:12px;line-height:1.6;color:${olive};">
-        You received this because you subscribed to YerbaTea updates.
-      </p>`
+    ? `<p style="margin:0 0 8px;font-family:${EMAIL_FONT_SANS};font-size:12px;line-height:18px;color:${footerText};">You received this because you subscribed to YerbaTea updates.</p>`
     : "";
 
   const footerNoteHtml = footerNote
-    ? `<p style="margin:0 0 16px;font-size:12px;line-height:1.6;color:${olive};">${footerNote}</p>`
+    ? `<p style="margin:0 0 8px;font-family:${EMAIL_FONT_SANS};font-size:12px;line-height:18px;color:${footerText};">${footerNote}</p>`
     : "";
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${locale}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="x-ua-compatible" content="ie=edge">
   <title>${escapeHtml(title)}</title>
+  <!--[if !mso]><!--><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"><!--<![endif]-->
 </head>
-<body style="margin:0;padding:0;background:${cornsilk};-webkit-font-smoothing:antialiased;">
-  <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:${cornsilk};opacity:0;">
+<body style="margin:0;padding:0;background-color:${page};">
+  <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:${page};opacity:0;">
     ${pre}
   </div>
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${cornsilk};padding:24px 12px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${page}" style="background-color:${page};">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:${white};border:1px solid ${hairline};">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="${cream}" style="width:100%;max-width:600px;background-color:${cream};">
           <tr>
-            <td style="background:${white};padding:28px 32px 20px;border-bottom:1px solid ${hairline};text-align:center;">
-              <a href="${safeOrigin}" style="text-decoration:none;">
-                <img src="${logo}" alt="yerbatea" width="72" height="72" style="display:block;margin:0 auto 12px;width:72px;height:72px;border:0;">
-                <p style="margin:0;font-family:${EMAIL_FONT_SERIF};font-size:26px;font-weight:500;letter-spacing:0.02em;color:${forest};">
-                  yerbatea
-                </p>
-              </a>
-              <p style="margin:8px 0 0;font-family:${EMAIL_FONT_SANS};font-size:11px;font-weight:600;letter-spacing:0.18em;text-transform:uppercase;color:${olive};">
-                Mēs mīlam Mate
-              </p>
+            <td bgcolor="${forest}" style="background-color:${forest};padding:20px 32px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td align="left" valign="middle">
+                    <a href="${safeOrigin}" style="text-decoration:none;">
+                      <img src="${logo}" width="176" alt="YerbaTea" style="display:block;width:176px;height:auto;border:0;font-family:${EMAIL_FONT_SERIF};font-size:26px;line-height:30px;color:${cream};">
+                    </a>
+                  </td>
+                  <td align="right" valign="middle" style="font-family:${EMAIL_FONT_SANS};font-size:10px;line-height:15px;font-weight:500;letter-spacing:1.8px;color:${cream};">
+                    ${tagline}
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
           <tr>
-            <td style="height:3px;line-height:3px;font-size:0;background:${copper};">&nbsp;</td>
-          </tr>
-          <tr>
-            <td style="padding:32px 32px 28px;font-family:${EMAIL_FONT_SANS};color:${forest};">
+            <td style="padding:36px 32px 28px;font-family:${EMAIL_FONT_SANS};color:${forest};">
               ${eyebrowHtml}
-              <h1 style="margin:0 0 20px;font-family:${EMAIL_FONT_SERIF};font-size:28px;font-weight:500;line-height:1.2;letter-spacing:-0.02em;color:${forest};">
+              <h1 style="margin:0 0 16px;font-family:${EMAIL_FONT_SERIF};font-size:40px;line-height:44px;font-weight:500;color:${forest};">
                 ${escapeHtml(title)}
               </h1>
-              ${innerHtml}
+              <div style="font-family:${EMAIL_FONT_SANS};font-size:15px;line-height:23px;color:${muted};">
+                ${innerHtml}
+              </div>
               ${ctaBlock}
             </td>
           </tr>
           <tr>
-            <td style="padding:20px 32px 32px;border-top:1px solid ${hairline};font-family:${EMAIL_FONT_SANS};font-size:12px;line-height:1.65;color:${olive};background:${cornsilk};">
+            <td bgcolor="${forest}" style="background-color:${forest};padding:26px 32px 28px;">
+              <p style="margin:0 0 12px;font-family:${EMAIL_FONT_SERIF};font-size:21px;line-height:26px;font-weight:500;color:${footerText};">${signOff}</p>
+              <p style="margin:0 0 8px;font-family:${EMAIL_FONT_SANS};font-size:13px;line-height:20px;font-weight:500;color:${footerText};">Jautājumi? Raksti uz <a href="mailto:yerbatealatvia@gmail.com" style="color:${footerText};text-decoration:underline;">yerbatealatvia@gmail.com</a> vai zvani <a href="tel:+37127552577" style="color:${footerText};text-decoration:underline;">+37127552577</a>.</p>
               ${footerNoteHtml}
               ${footerSubscription}
-              <p style="margin:0 0 8px;font-size:12px;color:${olive};">
-                <a href="${safeOrigin}" style="color:${copper};font-weight:600;text-decoration:none;">Visit the shop</a>
-                <span style="color:${hairline};"> · </span>
-                <a href="${safeOrigin}/products" style="color:${olive};text-decoration:underline;">All products</a>
-              </p>
-              <p style="margin:0;font-size:11px;color:${olive};">
-                © ${new Date().getFullYear()} yerbatea. All rights reserved.
-              </p>
+              <p style="margin:12px 0 0;padding-top:12px;border-top:1px solid #3d5a4c;font-family:${EMAIL_FONT_SANS};font-size:11px;line-height:17px;color:${footerMuted};">SIA YerbaTea · Reģ. Nr. 50203504501<br>Ieriķu iela 66 - 112, Rīga, LV-1084<br><a href="https://instagram.com/yerbatealatvia" style="color:${footerMuted};text-decoration:underline;">Instagram @yerbatealatvia</a> · <a href="${safeOrigin}" style="color:${footerMuted};text-decoration:underline;">yerbatea.lv</a></p>
             </td>
           </tr>
         </table>

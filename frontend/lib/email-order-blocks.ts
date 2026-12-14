@@ -1,11 +1,20 @@
 import { EMAIL_BRAND, escapeHtml, formatMoney } from "@/lib/email-layout";
+import { renderDiscountRow, renderEmailItemRows, type EmailLineItem } from "@/lib/email-order-items";
+import { resolveTrackingLink } from "@/lib/tracking-links";
 
 export type OrderItemForEmail = {
   quantity: number;
   unitPrice: { toString(): string };
   total: { toString(): string };
-  product?: { name: string } | null;
+  product?: {
+    name: string;
+    slug?: string | null;
+    images?: { url: string }[];
+  } | null;
+  variant?: { attributes?: unknown; sku?: string | null; name?: string | null } | null;
 };
+
+export type EmailLocale = "lv" | "en";
 
 export type OrderEmailBlockInput = {
   orderNumber: string;
@@ -20,6 +29,13 @@ export type OrderEmailBlockInput = {
   siteOrigin: string;
   companyName?: string;
   dpdTrackingNumber?: string | null;
+  locale?: EmailLocale | null;
+  discountAmount?: { toString(): string } | number | null;
+  discountCode?: string | null;
+  hasAccount?: boolean;
+  carrier?: string | null;
+  trackingNumber?: string | null;
+  trackingUrl?: string | null;
 };
 
 export function applyTemplateVariables(
@@ -54,6 +70,65 @@ export function resolveCustomerName(
   }
   const name = (shippingAddress as Record<string, unknown>).name;
   return typeof name === "string" && name.trim() ? name.trim() : "";
+}
+
+export function emailLocaleOf(value: string | null | undefined): EmailLocale {
+  return value?.trim().toLowerCase() === "en" ? "en" : "lv";
+}
+
+/** Guest orders have no name. The templates greet "{{customerName}}", so empty becomes draugs/friend. */
+export function customerNameForEmail(
+  name: string | null | undefined,
+  locale: EmailLocale,
+): string {
+  const trimmed = name?.replace(/\s+/g, " ").trim();
+  if (trimmed) return trimmed;
+  return locale === "en" ? "friend" : "draugs";
+}
+
+/** Home page brewing section is `#brewing` (not the sample `#mate-guide`). */
+export function brewingGuideUrl(siteOrigin: string, locale: EmailLocale): string {
+  return `${siteOrigin.replace(/\/$/, "")}/${locale}#brewing`;
+}
+
+export function variantDisplayName(
+  variant: { attributes?: unknown; sku?: string | null; name?: string | null } | null | undefined,
+): string | null {
+  const named = variant?.name?.trim();
+  if (named) return named;
+  const attrs = variant?.attributes;
+  if (!attrs || typeof attrs !== "object") return null;
+  if (Array.isArray(attrs)) {
+    const parts = attrs.map((part) => String(part).trim()).filter(Boolean);
+    return parts.length ? parts.join(" · ") : null;
+  }
+  const parts = Object.values(attrs as Record<string, unknown>)
+    .filter((value) => value != null && String(value).trim())
+    .map((value) => String(value).trim());
+  return parts.length ? parts.join(" · ") : null;
+}
+
+export function fulfillmentMethodLabel(input: {
+  locale: EmailLocale;
+  shippingAddress: unknown;
+}): string {
+  const lv = input.locale === "lv";
+  const addr =
+    input.shippingAddress && typeof input.shippingAddress === "object"
+      ? (input.shippingAddress as Record<string, unknown>)
+      : {};
+  const id = typeof addr.shippingMethodId === "string" ? addr.shippingMethodId.toLowerCase() : "";
+  const name = typeof addr.shippingMethodName === "string" ? addr.shippingMethodName.trim() : "";
+  const nameLower = name.toLowerCase();
+  const dpd = typeof addr.dpdPickupPointId === "string" && addr.dpdPickupPointId;
+  if (dpd || id.includes("dpd") || nameLower.includes("dpd")) {
+    return lv ? "DPD pakomāts" : "DPD pickup point";
+  }
+  if (id.includes("pickup") || nameLower.includes("pickup") || nameLower.includes("saņem")) {
+    return lv ? "Saņemšana uz vietas" : "Local pickup";
+  }
+  if (name) return name;
+  return lv ? "Piegāde" : "Delivery";
 }
 
 export function buildDpdTrackingUrl(trackingNumber: string | null | undefined): string {
@@ -209,9 +284,36 @@ export function renderWireTransferPaymentBlockHtml(orderNumber: string, total: s
 }
 
 export function buildOrderEmailVariables(input: OrderEmailBlockInput): Record<string, string> {
-  const trackingNumber = input.dpdTrackingNumber?.trim() ?? "";
-  const trackingUrl = buildDpdTrackingUrl(trackingNumber || null);
-  const customerName = resolveCustomerName(input.shippingAddress, input.companyName);
+  const locale = emailLocaleOf(input.locale);
+  const trackingNumber = (input.trackingNumber ?? input.dpdTrackingNumber)?.trim() ?? "";
+  const trackingUrl =
+    resolveTrackingLink({
+      carrier: input.carrier ?? (trackingNumber ? "dpd" : null),
+      trackingNumber,
+      trackingUrl: input.trackingUrl,
+    }) ?? buildDpdTrackingUrl(trackingNumber || null);
+  const customerName = customerNameForEmail(
+    resolveCustomerName(input.shippingAddress, input.companyName),
+    locale,
+  );
+  const origin = input.siteOrigin.replace(/\/$/, "");
+  const discountAmount =
+    input.discountAmount == null
+      ? 0
+      : typeof input.discountAmount === "number"
+        ? input.discountAmount
+        : Number(input.discountAmount.toString());
+  const lineItems: EmailLineItem[] = input.items.map((item) => ({
+    quantity: item.quantity,
+    total: item.total,
+    product: item.product,
+    variant: variantDisplayName(item.variant) ? { name: variantDisplayName(item.variant) } : null,
+  }));
+  const orderItems = renderEmailItemRows(lineItems, {
+    currency: input.currency || "EUR",
+    siteOrigin: origin,
+    locale,
+  });
   const orderDetails = renderOrderDetailsHtml(input);
   const orderSummary = renderOrderSummaryHtml({
     subtotal: input.subtotal,
@@ -234,7 +336,7 @@ export function buildOrderEmailVariables(input: OrderEmailBlockInput): Record<st
     currency: input.currency,
     customerEmail: input.email,
     customerName,
-    siteUrl: input.siteOrigin,
+    siteUrl: origin,
     orderDetails,
     orderSummary,
     shippingAddress,
@@ -242,6 +344,24 @@ export function buildOrderEmailVariables(input: OrderEmailBlockInput): Record<st
     trackingUrl,
     trackingBlock,
     paymentDetails,
+    orderItems,
+    subtotal: formatMoney(Number(input.subtotal.toString()), input.currency),
+    shippingTotal: formatMoney(Number(input.shippingCost.toString()), input.currency),
+    taxTotal: formatMoney(Number(input.tax.toString()), input.currency),
+    discountRow: renderDiscountRow({
+      amount: discountAmount,
+      code: input.discountCode,
+      currency: input.currency || "EUR",
+      locale,
+    }),
+    fulfillmentMethod: fulfillmentMethodLabel({ locale, shippingAddress: input.shippingAddress }),
+    orderUrl: input.hasAccount ? `${origin}/${locale}/account/orders` : `${origin}/${locale}`,
+    brewingGuideUrl: brewingGuideUrl(origin, locale),
+    cartUrl: `${origin}/${locale}/cart`,
+    cartTotal: formatMoney(Number(input.total), input.currency),
+    cartItems: orderItems,
+    cartItemCount: String(input.items.reduce((sum, item) => sum + item.quantity, 0)),
+    unsubscribeUrl: "",
   };
 }
 

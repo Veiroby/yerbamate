@@ -8,41 +8,52 @@ import type {
   AbandonedCartStatus,
 } from "@/app/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import {
+  abandonedCartMaxAgeHours,
+  isWithinAbandonedCartWindow,
+  orderFollowsCartUpdate,
+} from "@/lib/abandoned-cart-guard";
 
 type RecoveryWithCart = AbandonedCartRecovery & {
   cart: {
     id: string;
     sessionId: string | null;
     email: string | null;
+    locale: string;
     userId: string | null;
     updatedAt: Date;
     items: {
       id: string;
       quantity: number;
       unitPrice: { toString(): string };
-      product: { name: string; currency: string } | null;
-      variant: { sku: string } | null;
+      product: {
+        name: string;
+        slug?: string | null;
+        currency: string;
+        images?: { url: string }[];
+      } | null;
+      variant: { sku: string; attributes?: unknown } | null;
     }[];
   };
   user: { id: string; email: string; name: string | null } | null;
 };
 
 export async function getAbandonedCartSettings(): Promise<AbandonedCartSettings> {
-  const timeoutMinutes = Number(process.env.ABANDONED_CART_DEFAULT_TIMEOUT_MINUTES || "1440");
-  const cooldownHours = Number(process.env.ABANDONED_CART_DEFAULT_COOLDOWN_HOURS || "24");
-  const firstDelayHours = Number(process.env.ABANDONED_CART_DEFAULT_FIRST_DELAY_HOURS || "24");
-  const secondDelayHours = Number(process.env.ABANDONED_CART_DEFAULT_SECOND_DELAY_HOURS || "72");
-  const thirdDelayHours = Number(process.env.ABANDONED_CART_DEFAULT_THIRD_DELAY_HOURS || "168");
+  const timeoutMinutes = Number(process.env.ABANDONED_CART_DEFAULT_TIMEOUT_MINUTES || "120");
+  const cooldownHours = Number(process.env.ABANDONED_CART_DEFAULT_COOLDOWN_HOURS || "22");
+  const firstDelayHours = Number(process.env.ABANDONED_CART_DEFAULT_FIRST_DELAY_HOURS || "2");
+  const secondDelayHours = Number(process.env.ABANDONED_CART_DEFAULT_SECOND_DELAY_HOURS || "24");
+  const thirdDelayHours = Number(process.env.ABANDONED_CART_DEFAULT_THIRD_DELAY_HOURS || "0");
   return prisma.abandonedCartSettings.upsert({
     where: { id: "default" },
     update: {},
     create: {
       id: "default",
-      timeoutMinutes: Number.isFinite(timeoutMinutes) ? timeoutMinutes : 1440,
-      cooldownHours: Number.isFinite(cooldownHours) ? cooldownHours : 24,
-      firstDelayHours: Number.isFinite(firstDelayHours) ? firstDelayHours : 24,
-      secondDelayHours: Number.isFinite(secondDelayHours) ? secondDelayHours : 72,
-      thirdDelayHours: Number.isFinite(thirdDelayHours) ? thirdDelayHours : 168,
+      timeoutMinutes: Number.isFinite(timeoutMinutes) ? timeoutMinutes : 120,
+      cooldownHours: Number.isFinite(cooldownHours) ? cooldownHours : 22,
+      firstDelayHours: Number.isFinite(firstDelayHours) ? firstDelayHours : 2,
+      secondDelayHours: Number.isFinite(secondDelayHours) ? secondDelayHours : 24,
+      thirdDelayHours: Number.isFinite(thirdDelayHours) ? thirdDelayHours : 0,
     },
   });
 }
@@ -159,7 +170,10 @@ export async function getEligibleAbandonedRecoveries(
   if (!cfg.enabled) return [];
 
   const now = new Date();
-  const abandonedCutoff = new Date(now.getTime() - cfg.timeoutMinutes * 60 * 1000);
+  const minIdleMs = cfg.timeoutMinutes * 60 * 1000;
+  const maxAgeHours = abandonedCartMaxAgeHours();
+  const abandonedCutoff = new Date(now.getTime() - minIdleMs);
+  const oldestActivity = new Date(now.getTime() - maxAgeHours * 60 * 60 * 1000);
   const convertedSessions = await prisma.order.findMany({
     where: { sessionId: { not: null } },
     select: { sessionId: true },
@@ -169,7 +183,7 @@ export async function getEligibleAbandonedRecoveries(
   const recoveries = await prisma.abandonedCartRecovery.findMany({
     where: {
       status: { in: ["ACTIVE", "ABANDONED"] },
-      lastActivityAt: { lte: abandonedCutoff },
+      lastActivityAt: { lte: abandonedCutoff, gte: oldestActivity },
       OR: [{ nextReminderAt: null }, { nextReminderAt: { lte: now } }],
     },
     include: {
@@ -178,8 +192,15 @@ export async function getEligibleAbandonedRecoveries(
         include: {
           items: {
             include: {
-              product: { select: { name: true, currency: true } },
-              variant: { select: { sku: true } },
+              product: {
+                select: {
+                  name: true,
+                  slug: true,
+                  currency: true,
+                  images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
+                },
+              },
+              variant: { select: { sku: true, attributes: true } },
             },
           },
         },
@@ -188,11 +209,34 @@ export async function getEligibleAbandonedRecoveries(
     orderBy: { lastActivityAt: "asc" },
   });
 
-  return recoveries.filter((r) => {
+  const candidates = recoveries.filter((r) => {
     if (!r.sessionId) return false;
     if (convertedSet.has(r.sessionId)) return false;
     if (!r.cart || r.cart.items.length === 0) return false;
+    if (!isWithinAbandonedCartWindow(r.lastActivityAt, now, { minIdleMs, maxAgeHours })) {
+      return false;
+    }
     return true;
+  });
+
+  const emails = [
+    ...new Set(
+      candidates
+        .map((r) => (r.email ?? r.cart.email ?? r.user?.email ?? "").trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  ];
+  const orders =
+    emails.length === 0
+      ? []
+      : await prisma.order.findMany({
+          where: { email: { in: emails, mode: "insensitive" } },
+          select: { email: true, createdAt: true },
+        });
+
+  return candidates.filter((r) => {
+    const email = r.email ?? r.cart.email ?? r.user?.email ?? null;
+    return !orderFollowsCartUpdate(r.cart.updatedAt, email, orders);
   });
 }
 

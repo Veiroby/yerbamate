@@ -5,7 +5,9 @@ import { TranslationProvider } from "@/lib/translation-context";
 import { NewsletterPopup } from "@/app/components/newsletter-popup";
 import { PageMotion } from "@/app/components/storefront/page-motion";
 import { CategoryNavProvider } from "@/app/components/storefront/category-nav";
+import { StoreRegionDialog, StoreRegionProvider } from "@/app/components/store-region/store-region";
 import { getInstagramUsername } from "@/lib/instagram";
+import { detectVisitorMarket } from "@/lib/detect-visitor";
 import type { Locale } from "@/lib/i18n";
 
 type Props = {
@@ -18,21 +20,25 @@ export default async function LocaleLayout({ children, params }: Props) {
   const locale = (localeParam === "lv" || localeParam === "en" ? localeParam : null) as Locale | null;
   if (!locale) notFound();
 
-  const [translations, categories] = await Promise.all([
+  const [translations, categories, market] = await Promise.all([
     getTranslations(locale),
     prisma.category.findMany({
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
       select: { name: true, slug: true },
     }),
+    detectVisitorMarket(),
   ]);
 
   return (
-    <TranslationProvider locale={locale} translations={translations}>
-      <CategoryNavProvider categories={categories} instagramUsername={getInstagramUsername()}>
-        <div className="min-h-screen bg-cream font-sans text-forest">{children}</div>
-        <PageMotion />
-        <NewsletterPopup />
-      </CategoryNavProvider>
-    </TranslationProvider>
+    <StoreRegionProvider market={market}>
+      <TranslationProvider locale={locale} translations={translations}>
+        <CategoryNavProvider categories={categories} instagramUsername={getInstagramUsername()}>
+          <div className="min-h-screen bg-cream font-sans text-forest">{children}</div>
+          <PageMotion />
+          <NewsletterPopup />
+          <StoreRegionDialog />
+        </CategoryNavProvider>
+      </TranslationProvider>
+    </StoreRegionProvider>
   );
 }

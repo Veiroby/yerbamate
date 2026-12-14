@@ -97,6 +97,40 @@ Create credentials in Google Cloud Console:
    - `GOOGLE_CLIENT_SECRET`
 6. Set `NEXTAUTH_URL=https://www.yerbatea.lv` on the production server.
 
+## International visitors
+
+Shoppers outside Latvia, Estonia and Lithuania can choose a delivery country and a language. Latvia, Estonia, Lithuania, an unknown country, and crawlers see no new UI and are not redirected. Language links stay on the existing `/lv` and `/en` URLs, so hreflang does not change.
+
+The country is detected on the server. No env var is required.
+
+1. **nginx GeoIP2 header (preferred on the Hetzner box).** A fresh local database, and nginx overwrites any client-supplied header:
+
+```nginx
+geoip2 /var/lib/GeoIP/GeoLite2-Country.mmdb {
+    auto_reload 60m;
+    $geoip2_country_code country iso_code;
+}
+
+# in the location that proxies to Next.js
+proxy_set_header X-Country-Code $geoip2_country_code;
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+proxy_set_header Host $host;
+proxy_set_header X-Forwarded-Proto $scheme;
+```
+
+`X-GeoIP-Country` is accepted as well. Do not cache HTML in nginx: the prompt is rendered for that visitor only, and a shared cache would show a German shopper’s dialog to someone in Riga. The dialog is `position: fixed`, so it does not shift the page.
+
+2. **Offline fallback.** If those headers are missing, the app looks up `X-Real-IP` (then the first public address in `X-Forwarded-For`) with `geoip-lite`. The npm package ships a GeoLite snapshot, so this works without a MaxMind key. The snapshot is older than a GeoIP2 database on the server. To refresh it, from `frontend/`, with a free MaxMind license key:
+
+```bash
+cd node_modules/geoip-lite && npm run updatedb -- license_key=YOUR_KEY
+```
+
+`Accept-Language` only pre-selects LV or EN. It does not choose the country. While running `next dev`, `?yt_country=DE` simulates a country. That query is ignored in production.
+
+The choice is stored in the `yt_market_country` cookie (and `localStorage`) and is the default checkout country. `yt_market_dismissed` keeps the dialog from opening again. The header and footer switcher reopens it.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

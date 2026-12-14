@@ -16,7 +16,15 @@ async function getRecoveryForSending(recoveryId: string) {
         include: {
           items: {
             include: {
-              product: { select: { name: true, currency: true } },
+              product: {
+                select: {
+                  name: true,
+                  slug: true,
+                  currency: true,
+                  images: { orderBy: { position: "asc" }, take: 1, select: { url: true } },
+                },
+              },
+              variant: { select: { sku: true, attributes: true } },
             },
           },
         },
