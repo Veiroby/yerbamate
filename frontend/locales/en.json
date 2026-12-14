@@ -559,5 +559,16 @@
   "cart.reminderSubmit": "Remind me",
   "cart.reminderSaved": "Saved",
   "cart.reminderSuccess": "We’ll send you a reminder if you don’t checkout.",
-  "cart.reminderError": "Something went wrong"
+  "cart.reminderError": "Something went wrong",
+  "store.eyebrow": "Shipping",
+  "store.shipTo": "We ship to {country}",
+  "store.shoppingFrom": "Visiting from {country}",
+  "store.introShip": "Choose the country we deliver to and the language of the shop. We’ll remember this on this browser.",
+  "store.introOutside": "We ship across Europe. Choose a delivery country and your language. We’ll remember this on this browser.",
+  "store.country": "Country",
+  "store.language": "Language",
+  "store.continue": "Continue",
+  "store.notNow": "Not now",
+  "store.switcher": "Country and language",
+  "store.selectCountry": "Select a country"
 }

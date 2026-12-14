@@ -82,6 +82,7 @@ export function CheckoutForm({
   const [shippingMethod, setShippingMethod] = useState<string>("standard-flat");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [shipCountry, setShipCountry] = useState<CountryCode>(localeCountry);
+  const countryEdited = useRef(false);
   const [shippingAmount, setShippingAmount] = useState(initialShippingAmount);
   const [deliveryOpen, setDeliveryOpen] = useState(true);
   const [methodOpen, setMethodOpen] = useState(true);
@@ -103,6 +104,10 @@ export function CheckoutForm({
   useEffect(() => {
     setShippingAmount(initialShippingAmount);
   }, [initialShippingAmount]);
+
+  useEffect(() => {
+    if (!countryEdited.current) setShipCountry(localeCountry);
+  }, [localeCountry]);
 
   useEffect(() => {
     if (!maksekeskusAvailable && paymentChoice === "maksekeskus") {
@@ -463,7 +468,10 @@ export function CheckoutForm({
               locale={locale === "lv" || locale === "en" ? locale : undefined}
               includeShippingMethod={false}
               shippingCountry={shipCountry}
-              onShippingCountryChange={setShipCountry}
+              onShippingCountryChange={(code) => {
+                countryEdited.current = true;
+                setShipCountry(code);
+              }}
               showAddressHeading={false}
               hideStreetAddress={isLocalPickup}
             />
