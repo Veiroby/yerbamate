@@ -3,14 +3,26 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
+import { Ga4PurchaseTracker } from "@/app/components/ga4-events";
 
 function SuccessBody() {
   const params = useSearchParams();
   const orderNumber = params.get("orderNumber");
   const provider = params.get("provider");
+  const sessionId = params.get("session_id");
+  const trackMaksekeskus = provider === "maksekeskus" && Boolean(orderNumber);
+  const trackStripe = Boolean(sessionId) && provider !== "maksekeskus";
 
   return (
     <div className="tg-center" style={{ display: "grid", gap: "0.9rem", justifyItems: "center" }}>
+      {trackMaksekeskus || trackStripe ? (
+        <Ga4PurchaseTracker
+          orderNumber={orderNumber}
+          stripeSessionId={trackStripe ? sessionId : null}
+          purchaseToken={trackMaksekeskus ? params.get("pt") : null}
+          transactionId={trackMaksekeskus ? params.get("tx") : null}
+        />
+      ) : null}
       <p className="tg-brand" style={{ fontSize: "1.1rem", margin: 0 }}>
         YerbaTea
       </p>

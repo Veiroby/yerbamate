@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import { Cormorant_Garamond, Inter } from "next/font/google";
 import "./globals.css";
+import { Suspense } from "react";
 import { CookieConsent } from "@/app/components/cookie-consent";
+import { GoogleAnalytics } from "@/app/components/google-analytics";
 import { Toaster } from "sonner";
 import { Providers } from "./providers";
+import { ga4BootstrapSource, gaMeasurementId } from "@/lib/ga4";
 import { getTranslations } from "@/lib/i18n";
 import enDefaults from "@/locales/en.json";
 import lvDefaults from "@/locales/lv.json";
@@ -26,7 +29,7 @@ function pickCookieCopy(source: Record<string, string>) {
   return Object.fromEntries(COOKIE_COPY_KEYS.map((key) => [key, source[key] ?? ""]));
 }
 
-const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
+const GA_MEASUREMENT_ID = gaMeasurementId();
 
 const cormorant = Cormorant_Garamond({
   variable: "--font-cormorant",
@@ -88,20 +91,18 @@ export default async function RootLayout({
       >
         {GA_MEASUREMENT_ID ? (
           <>
+            <Script id="ga-consent" strategy="beforeInteractive">
+              {ga4BootstrapSource(GA_MEASUREMENT_ID)}
+            </Script>
             <Script
               src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA_MEASUREMENT_ID)}`}
               strategy="afterInteractive"
             />
-            <Script id="ga-gtag" strategy="afterInteractive">
-              {`
-                window.dataLayer = window.dataLayer || [];
-                function gtag(){dataLayer.push(arguments);}
-                gtag('js', new Date());
-                gtag('config', '${GA_MEASUREMENT_ID}');
-              `}
-            </Script>
           </>
         ) : null}
+        <Suspense fallback={null}>
+          <GoogleAnalytics />
+        </Suspense>
 
         <Providers>
           {children}

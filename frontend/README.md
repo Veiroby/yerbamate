@@ -26,6 +26,7 @@ At minimum, set:
 - `GOOGLE_CLIENT_SECRET`
 - `RESEND_API_KEY`
 - `RESEND_FROM` (for example `YerbaTea <orders@yerbatea.lv>`; must be verified in Resend)
+- `NEXT_PUBLIC_GA_MEASUREMENT_ID` (`G-NCGS9RHWLK` for the live shop; read at build time)
 
 ### Run migrations
 

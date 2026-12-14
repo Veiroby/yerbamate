@@ -8,6 +8,7 @@ import { calculateShippingForOrder } from "@/lib/shipping/service";
 import { SiteHeader } from "@/app/components/site-header";
 import { Footer } from "@/app/components/landing/Footer";
 import { CheckoutForm } from "@/app/checkout/checkout-form";
+import { Ga4BeginCheckout } from "@/app/components/ga4-events";
 import { isMaksekeskusConfigured } from "@/lib/maksekeskus";
 import { isValidLocale, getTranslations, createT } from "@/lib/i18n";
 import { calculateBundleSavings } from "@/lib/pricing/bundles";
@@ -162,6 +163,18 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
           </div>
         ) : (
           <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-20">
+            <Ga4BeginCheckout
+              currency={currency}
+              value={estimatedTotal}
+              coupon={appliedDiscountCode}
+              fingerprint={cartFingerprint}
+              items={items.map((item) => ({
+                itemId: item.productId ?? item.id,
+                itemName: item.product?.name ?? "Item",
+                price: Number(item.unitPrice),
+                quantity: item.quantity,
+              }))}
+            />
             <div className="min-w-0">
             <CheckoutForm
               currency={currency}

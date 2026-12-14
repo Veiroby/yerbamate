@@ -22,6 +22,7 @@ import {
   isMaksekeskusConfigured,
 } from "@/lib/maksekeskus";
 import { makseCustomerLocaleForCountry } from "@/lib/maksekeskus-baltic";
+import { withGa4PurchaseToken } from "@/lib/ga4-purchase-token";
 
 type TgOrderItemInput = {
   productId?: unknown;
@@ -365,7 +366,10 @@ export async function POST(request: Request) {
     amount: total,
     currency,
     ip: getClientIp(request),
-    return_url: `${origin}/api/checkout/maksekeskus/return?orderNumber=${encodeURIComponent(order.orderNumber)}&locale=en&channel=tg`,
+    return_url: withGa4PurchaseToken(
+      `${origin}/api/checkout/maksekeskus/return?orderNumber=${encodeURIComponent(order.orderNumber)}&locale=en&channel=tg`,
+      order.orderNumber,
+    ),
     cancel_url: `${origin}/tg/checkout`,
     notification_url: `${origin}/api/checkout/maksekeskus/notify`,
     reference: order.orderNumber,

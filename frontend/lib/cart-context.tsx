@@ -4,6 +4,7 @@ import { createContext, useContext, useState, useCallback, useEffect, ReactNode 
 import { toast } from "sonner";
 import { AddedToCartToast } from "@/app/components/added-to-cart-toast";
 import { getAddToCartToastCopy } from "@/lib/cart-toast-copy";
+import { buildAddToCartEvent, trackGaEvent } from "@/lib/ga4";
 
 type CartContextType = {
   itemCount: number;
@@ -56,6 +57,27 @@ export function CartProvider({ children, initialCount = 0 }: { children: ReactNo
 
       const data = await res.json();
       setItemCount(data.cartItemCount ?? itemCount + quantity);
+
+      const addedQuantity = typeof data.quantity === "number" ? data.quantity : quantity;
+      const unitPrice =
+        typeof data.unitPrice === "number" && Number.isFinite(data.unitPrice)
+          ? data.unitPrice
+          : Number(data.price);
+      const addedName = typeof data.productName === "string" ? data.productName : productName;
+      const addedId = typeof data.productId === "string" ? data.productId : productId;
+      const addedCurrency = typeof data.currency === "string" ? data.currency : "EUR";
+      if (Number.isFinite(unitPrice)) {
+        trackGaEvent(
+          "add_to_cart",
+          buildAddToCartEvent({
+            itemId: addedId,
+            itemName: addedName,
+            unitPrice,
+            quantity: addedQuantity,
+            currency: addedCurrency,
+          }),
+        );
+      }
 
       const copy = getAddToCartToastCopy();
       toast.custom(
