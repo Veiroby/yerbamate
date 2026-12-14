@@ -14,6 +14,7 @@ import {
 import {
   applyTemplateVariables,
   buildOrderEmailVariables,
+  emailLocaleOf,
   hasUnreplacedPlaceholders,
   isFullHtmlDocument,
   renderOrderDetailsHtml,
@@ -21,6 +22,7 @@ import {
   resolveCustomerName,
   type OrderItemForEmail,
 } from "@/lib/email-order-blocks";
+import { renderFileCustomerEmail, shouldAppendOrderDetails } from "@/lib/email-file-templates";
 import type { EmailTemplateKey } from "@/lib/email-template-registry";
 
 const resend =
@@ -65,11 +67,7 @@ async function resolveTemplateOverride(options: {
 
   let bodyHtml = applyTemplateVariables(rawTemplate, vars);
 
-  if (
-    options.appendOrderDetailsIfMissing &&
-    !rawTemplate.includes("{{orderDetails}}") &&
-    vars.orderDetails
-  ) {
+  if (shouldAppendOrderDetails(rawTemplate, options.appendOrderDetailsIfMissing) && vars.orderDetails) {
     bodyHtml = `${bodyHtml}${vars.orderDetails}`;
   }
 
@@ -122,6 +120,7 @@ export async function sendEmail(options: {
   html: string;
   replyTo?: string;
   attachments?: EmailAttachment[];
+  headers?: Record<string, string>;
 }): Promise<{ ok: boolean; error?: string }> {
   if (!resend) {
     console.warn("[email] Resend not configured (RESEND_API_KEY / RESEND_FROM)");
@@ -136,6 +135,7 @@ export async function sendEmail(options: {
       html: options.html,
       replyTo: options.replyTo,
       attachments: options.attachments,
+      headers: options.headers,
     });
     if (error) {
       console.error("[email] send failed", error);
@@ -204,6 +204,10 @@ export async function sendOrderConfirmationEmail(options: {
   shippingAddress: unknown;
   items: OrderItemForEmail[];
   siteOriginOverride?: string;
+  locale?: string | null;
+  discountAmount?: { toString(): string } | number | null;
+  discountCode?: string | null;
+  hasAccount?: boolean;
 } & BusinessFields): Promise<{ ok: boolean; error?: string }> {
   if (!isEmailConfigured()) {
     return { ok: false, error: "Email not configured" };
@@ -214,6 +218,7 @@ export async function sendOrderConfirmationEmail(options: {
     process.env.NEXT_PUBLIC_APP_ORIGIN ??
     "http://localhost:3000";
 
+  const locale = emailLocaleOf(options.locale);
   const orderVars = buildOrderEmailVariables({
     orderNumber: options.orderNumber,
     email: options.email,
@@ -226,34 +231,16 @@ export async function sendOrderConfirmationEmail(options: {
     items: options.items,
     siteOrigin,
     companyName: options.companyName,
+    locale,
+    discountAmount: options.discountAmount,
+    discountCode: options.discountCode,
+    hasAccount: options.hasAccount,
   });
-
-  const html = renderOrderConfirmationHtml({
-    orderNumber: options.orderNumber,
-    email: options.email,
-    total: String(options.total),
-    currency: options.currency,
-    items: options.items,
-    siteOrigin,
-    subtotal: options.subtotal,
-    shippingCost: options.shippingCost,
-    tax: options.tax,
-    shippingAddress: options.shippingAddress,
-    companyName: options.companyName,
-  });
-  const resolved = await resolveTemplateOverride({
-    key: "order_confirmation",
-    fallbackSubject: `Order ${options.orderNumber} confirmed`,
-    fallbackHtml: html,
-    variables: orderVars,
-    appendOrderDetailsIfMissing: true,
-    wrapOptions: {
-      siteOrigin,
-      previewText: `Order ${options.orderNumber} confirmed — thank you`,
-      title: "Thanks for your order",
-      primaryCta: { label: "View store", href: siteOrigin },
-    },
-  });
+  const file = renderFileCustomerEmail("order-confirmation", locale, orderVars);
+  if (file.unreplaced.length > 0) {
+    console.error("[email] order confirmation unreplaced", file.unreplaced);
+    return { ok: false, error: `Unreplaced placeholders: ${file.unreplaced.join(", ")}` };
+  }
 
   const invoice = await getOrCreateStoredInvoice({
     orderId: options.orderId,
@@ -278,8 +265,8 @@ export async function sendOrderConfirmationEmail(options: {
 
   return sendEmail({
     to: Array.from(new Set([options.email, NOTIFY_EMAIL])),
-    subject: resolved.subject,
-    html: resolved.html,
+    subject: file.subject,
+    html: file.html,
     attachments: [
       {
         filename: buildInvoiceFilename(invoice.invoiceNumber),
@@ -400,6 +387,11 @@ export async function sendOrderShippedEmail(options: {
   dpdTrackingNumber?: string | null;
   siteOriginOverride?: string;
   companyName?: string;
+  locale?: string | null;
+  hasAccount?: boolean;
+  carrier?: string | null;
+  trackingNumber?: string | null;
+  trackingUrl?: string | null;
 }): Promise<{ ok: boolean; error?: string }> {
   if (!isEmailConfigured()) {
     return { ok: false, error: "Email not configured" };
@@ -410,6 +402,11 @@ export async function sendOrderShippedEmail(options: {
     process.env.NEXT_PUBLIC_APP_ORIGIN ??
     "http://localhost:3000";
 
+  const locale = emailLocaleOf(options.locale);
+  const trackingNumber = options.trackingNumber?.trim() || options.dpdTrackingNumber?.trim() || "";
+  if (!trackingNumber) {
+    return { ok: false, error: "Tracking number is required" };
+  }
   const orderVars = buildOrderEmailVariables({
     orderNumber: options.orderNumber,
     email: options.email,
@@ -423,42 +420,25 @@ export async function sendOrderShippedEmail(options: {
     siteOrigin,
     companyName: options.companyName,
     dpdTrackingNumber: options.dpdTrackingNumber,
+    locale,
+    hasAccount: options.hasAccount,
+    carrier: options.carrier ?? "dpd",
+    trackingNumber,
+    trackingUrl: options.trackingUrl,
   });
-
-  const html = renderOrderShippedHtml({
-    orderNumber: options.orderNumber,
-    currency: options.currency,
-    items: options.items,
-    siteOrigin,
-    subtotal: options.subtotal,
-    shippingCost: options.shippingCost,
-    tax: options.tax,
-    total: options.total,
-    shippingAddress: options.shippingAddress,
-    companyName: options.companyName,
-    dpdTrackingNumber: options.dpdTrackingNumber,
-  });
-
-  const resolved = await resolveTemplateOverride({
-    key: "order_shipped",
-    fallbackSubject: `Your order ${options.orderNumber} has shipped`,
-    fallbackHtml: html,
-    variables: orderVars,
-    appendOrderDetailsIfMissing: true,
-    wrapOptions: {
-      siteOrigin,
-      previewText: `Order ${options.orderNumber} is on its way`,
-      title: "Your order has shipped",
-      primaryCta: orderVars.trackingUrl
-        ? { label: "Track your parcel", href: orderVars.trackingUrl }
-        : { label: "Visit the shop", href: siteOrigin },
-    },
-  });
+  if (!orderVars.trackingUrl) {
+    return { ok: false, error: "Tracking link is required" };
+  }
+  const file = renderFileCustomerEmail("order-shipped", locale, orderVars);
+  if (file.unreplaced.length > 0) {
+    console.error("[email] order shipped unreplaced", file.unreplaced);
+    return { ok: false, error: `Unreplaced placeholders: ${file.unreplaced.join(", ")}` };
+  }
 
   return sendEmail({
     to: options.email,
-    subject: resolved.subject,
-    html: resolved.html,
+    subject: file.subject,
+    html: file.html,
   });
 }
 
@@ -699,34 +679,49 @@ export function renderAbandonedCartHtml(options: {
 
 export async function sendAbandonedCartTemplateEmail(options: {
   to: string;
-  items: { productName: string; quantity: number; lineTotal: string }[];
+  items: OrderItemForEmail[];
   cartTotal: string;
   currency: string;
   cartUrl: string;
   siteOrigin: string;
+  customerName?: string | null;
+  locale?: string | null;
+  unsubscribeUrl: string;
 }): Promise<{ ok: boolean; error?: string }> {
-  const fallbackHtml = renderAbandonedCartHtml({
-    items: options.items,
-    cartTotal: options.cartTotal,
+  const locale = emailLocaleOf(options.locale);
+  const orderVars = buildOrderEmailVariables({
+    orderNumber: "",
+    email: options.to,
+    total: options.cartTotal.replace(/[^0-9.]/g, "") || "0",
     currency: options.currency,
-    cartUrl: options.cartUrl,
+    subtotal: { toString: () => "0" },
+    shippingCost: { toString: () => "0" },
+    tax: { toString: () => "0" },
+    shippingAddress: { name: options.customerName ?? "" },
+    items: options.items,
     siteOrigin: options.siteOrigin,
+    locale,
   });
-  const resolved = await resolveTemplateOverride({
-    key: "abandoned_cart",
-    fallbackSubject: "You left something in your cart",
-    fallbackHtml,
-    variables: {
-      cartTotal: options.cartTotal,
-      currency: options.currency,
-      cartUrl: options.cartUrl,
-      siteUrl: options.siteOrigin,
-    },
-  });
+  const variables = {
+    ...orderVars,
+    customerName: orderVars.customerName,
+    cartTotal: options.cartTotal,
+    cartUrl: options.cartUrl,
+    cartItems: orderVars.orderItems,
+    cartItemCount: orderVars.cartItemCount,
+    unsubscribeUrl: options.unsubscribeUrl,
+    siteUrl: options.siteOrigin.replace(/\/$/, ""),
+  };
+  const file = renderFileCustomerEmail("cart-reminder", locale, variables);
+  if (file.unreplaced.length > 0) {
+    console.error("[email] cart reminder unreplaced", file.unreplaced);
+    return { ok: false, error: `Unreplaced placeholders: ${file.unreplaced.join(", ")}` };
+  }
   return sendEmail({
     to: options.to,
-    subject: resolved.subject,
-    html: resolved.html,
+    subject: file.subject,
+    html: file.html,
+    headers: { "List-Unsubscribe": `<${options.unsubscribeUrl}>` },
   });
 }
 

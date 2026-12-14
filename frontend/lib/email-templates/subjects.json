@@ -1,0 +1,32 @@
+{
+  "order-confirmation": {
+    "lv": {
+      "subject": "Pasūtījums {{orderNumber}} apstiprināts",
+      "preheader": "Paldies par pasūtījumu! Te ir tas, ko pasūtīji, un kas notiks tālāk."
+    },
+    "en": {
+      "subject": "Order {{orderNumber}} confirmed",
+      "preheader": "Thanks for your order! Here is what you ordered and what happens next."
+    }
+  },
+  "cart-reminder": {
+    "lv": {
+      "subject": "Vai vēl domā par yerba mate?",
+      "preheader": "Tava izvēle joprojām gaida grozā."
+    },
+    "en": {
+      "subject": "Still thinking about yerba mate?",
+      "preheader": "Your picks are still waiting in your cart."
+    }
+  },
+  "order-shipped": {
+    "lv": {
+      "subject": "Pasūtījums {{orderNumber}} ir ceļā",
+      "preheader": "Tavs YerbaTea sūtījums ir nodots DPD. Seko tam šeit."
+    },
+    "en": {
+      "subject": "Order {{orderNumber}} is on its way",
+      "preheader": "Your YerbaTea parcel has shipped with DPD. Follow it here."
+    }
+  }
+}

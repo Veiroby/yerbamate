@@ -11,8 +11,10 @@ import { sendAbandonedCartReminder } from "@/lib/abandoned-cart-email";
 export const dynamic = "force-dynamic";
 
 /**
- * Call this from a cron job (e.g. Vercel Cron or external) to send abandoned-cart emails.
- * Protects with CRON_SECRET so only your scheduler can trigger it.
+ * Automatic cart reminders. Not scheduled on the server crontab today
+ * (that crontab runs the Instagram refresh and /api/cron/maksekeskus-reconcile).
+ * Protects with CRON_SECRET. Only carts idle at least timeoutMinutes and
+ * active within ABANDONED_CART_MAX_AGE_HOURS (default 72) are considered.
  */
 export async function GET(request: Request) {
   const auth = request.headers.get("authorization");

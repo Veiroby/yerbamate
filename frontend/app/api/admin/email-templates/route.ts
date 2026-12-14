@@ -10,6 +10,7 @@ import {
   isFullHtmlDocument,
 } from "@/lib/email-order-blocks";
 import { brandedEmailLayout } from "@/lib/email-layout";
+import { shouldAppendOrderDetails } from "@/lib/email-file-templates";
 import { isEmailConfigured, sendEmail } from "@/lib/email";
 
 export async function GET() {
@@ -111,7 +112,11 @@ export async function POST(request: Request) {
 
   let bodyHtml = applyTemplateVariables(html, sampleVars);
   const orderTemplateKeys = ["order_confirmation", "order_shipped", "wire_transfer_invoice"];
-  if (orderTemplateKeys.includes(key) && !html.includes("{{orderDetails}}") && sampleVars.orderDetails) {
+  if (
+    orderTemplateKeys.includes(key) &&
+    shouldAppendOrderDetails(html, true) &&
+    sampleVars.orderDetails
+  ) {
     bodyHtml = `${bodyHtml}${sampleVars.orderDetails}`;
   }
 
