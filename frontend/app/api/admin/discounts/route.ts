@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { serializeAdminDiscount } from "@/lib/admin-discount";
 import { adminApiGuard } from "@/lib/admin-api-guard";
 import { writeAuditLog } from "@/lib/admin-audit";
 
@@ -7,11 +8,15 @@ export async function GET() {
   const g = await adminApiGuard(false);
   if (!g.ok) return g.response;
 
-  const discounts = await prisma.discountCode.findMany({
-    orderBy: { createdAt: "desc" },
-  });
-
-  return NextResponse.json({ discounts });
+  try {
+    const rows = await prisma.discountCode.findMany({
+      orderBy: { createdAt: "desc" },
+    });
+    return NextResponse.json({ discounts: rows.map(serializeAdminDiscount) });
+  } catch (error) {
+    console.error("Error listing discount codes:", error);
+    return NextResponse.json({ error: "Failed to load discount codes" }, { status: 500 });
+  }
 }
 
 export async function POST(request: Request) {

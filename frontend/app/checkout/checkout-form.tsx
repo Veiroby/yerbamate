@@ -32,6 +32,9 @@ type Props = {
   maksekeskusAvailable?: boolean;
   /** When set (e.g. "lv" | "en"), success/cancel redirects use /[locale]/checkout/... */
   locale?: string;
+  defaultEmail?: string;
+  /** Wheel and newsletter codes only redeem with this address. */
+  discountBoundEmail?: string | null;
 };
 
 type PaymentChoice = "stripe" | "maksekeskus" | "wire";
@@ -74,6 +77,8 @@ export function CheckoutForm({
   initialShippingAmount = 0,
   maksekeskusAvailable,
   locale,
+  defaultEmail = "",
+  discountBoundEmail = null,
 }: Props) {
   const { t } = useTranslation();
   const { country: localeCountry } = useLocale();
@@ -92,7 +97,20 @@ export function CheckoutForm({
   const [paymentChoice, setPaymentChoice] = useState<PaymentChoice>("stripe");
   const [makseMethodUrl, setMakseMethodUrl] = useState<string>("");
   const [makseMethods, setMakseMethods] = useState<MakseUiBank[]>([]);
+  const [emailWarning, setEmailWarning] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    const bound = discountBoundEmail?.trim().toLowerCase() ?? "";
+    const input = formRef.current?.querySelector<HTMLInputElement>('input[name="email"]');
+    if (!bound || !input) return;
+    const check = () => {
+      const typed = input.value.trim().toLowerCase();
+      setEmailWarning(typed && typed !== bound ? t("checkout.discountEmail", { email: bound }) : "");
+    };
+    input.addEventListener("input", check);
+    return () => input.removeEventListener("input", check);
+  }, [discountBoundEmail, t]);
 
   const isBusiness = customerType === "BUSINESS";
   const isDpdParcelMachine = shippingMethod === "dpd-parcel-machine";
@@ -157,7 +175,17 @@ export function CheckoutForm({
       .then((r) => r.json())
       .then((d) => {
         if (cancelled) return;
-        const list = Array.isArray(d?.methods) ? (d.methods as Array<any>) : [];
+        const list = Array.isArray(d?.methods)
+          ? (d.methods as Array<{
+              category?: string;
+              country?: string;
+              countries?: string[];
+              url?: string;
+              display_name?: string;
+              name?: string;
+              logo_url?: string;
+            }>)
+          : [];
 
         const picked: MakseUiBank[] = [];
         const seenUrl = new Set<string>();
@@ -380,6 +408,18 @@ export function CheckoutForm({
       {discountCode && (
         <input type="hidden" name="discountCode" value={discountCode} />
       )}
+      {discountCode ? (
+        <p className="border border-forest bg-sage px-4 py-3 text-sm text-forest">
+          {freeShipping
+            ? t("checkout.freeShippingApplied", { code: discountCode })
+            : t("checkout.discountApplied", {
+                code: discountCode,
+                currency,
+                amount: discountAmount.toFixed(2),
+              })}
+        </p>
+      ) : null}
+      {emailWarning ? <p className="text-sm text-terracotta">{emailWarning}</p> : null}
       {locale && (
         <input type="hidden" name="locale" value={locale} />
       )}
@@ -426,7 +466,7 @@ export function CheckoutForm({
                 <label className="block text-[12px] leading-[1.55] text-forest">
                   {isLv ? "E-pasts" : "Email"}
                 </label>
-                <input type="email" name="email" required className={inputClassName("email")} />
+                <input type="email" name="email" required defaultValue={defaultEmail} className={inputClassName("email")} />
                 {errors.email && (
                   <p className="mt-1 text-xs text-red-600">{errors.email}</p>
                 )}

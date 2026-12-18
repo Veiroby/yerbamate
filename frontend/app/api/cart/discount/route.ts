@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
+import { DISCOUNT_COOKIE } from "@/lib/discount-cookie";
 import { quoteCartDiscount } from "@/lib/discount-redemption";
 import type { CheckoutLine } from "@/lib/discount-quote";
 
@@ -63,5 +64,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE() {
-  return NextResponse.json({ success: true });
+  const response = NextResponse.json({ success: true });
+  response.cookies.set(DISCOUNT_COOKIE, "", { path: "/", maxAge: 0 });
+  return response;
 }

@@ -6,14 +6,18 @@ type DiscountCode = {
   id: string;
   code: string;
   type: "FIXED_AMOUNT" | "PERCENTAGE";
-  value: string;
-  minOrderValue: string | null;
+  value: number;
+  minOrderValue: number | null;
   maxUses: number | null;
   usedCount: number;
   active: boolean;
   expiresAt: string | null;
   createdAt: string;
   freeShipping?: boolean;
+  singleUse?: boolean;
+  usedAt?: string | null;
+  boundEmail?: string | null;
+  source?: "wheel" | "newsletter" | "manual";
 };
 
 type BundleOffer = {
@@ -57,6 +61,7 @@ export default function AdminDiscountsPage() {
   });
 
   const [discountError, setDiscountError] = useState("");
+  const [loadError, setLoadError] = useState("");
   const [bundleError, setBundleError] = useState("");
 
   useEffect(() => {
@@ -75,6 +80,9 @@ export default function AdminDiscountsPage() {
       if (discountsRes.ok) {
         const data = await discountsRes.json();
         setDiscounts(data.discounts || []);
+        setLoadError("");
+      } else {
+        setLoadError("Could not load discount codes.");
       }
 
       if (bundlesRes.ok) {
@@ -358,6 +366,9 @@ export default function AdminDiscountsPage() {
         </form>
 
         <div className="mt-6">
+          {loadError ? (
+            <p className="mb-3 text-sm text-red-600">{loadError}</p>
+          ) : null}
           {discounts.length === 0 ? (
             <div className="rounded-xl border border-dashed border-zinc-300 p-8 text-center text-sm text-zinc-500">
               No discount codes yet. Create one above.
@@ -368,7 +379,9 @@ export default function AdminDiscountsPage() {
                 <thead>
                   <tr className="border-b text-left text-xs text-zinc-500">
                     <th className="pb-2 font-medium">Code</th>
+                    <th className="pb-2 font-medium">Source</th>
                     <th className="pb-2 font-medium">Discount</th>
+                    <th className="pb-2 font-medium">Email</th>
                     <th className="pb-2 font-medium">Min Order</th>
                     <th className="pb-2 font-medium">Uses</th>
                     <th className="pb-2 font-medium">Expires</th>
@@ -383,20 +396,30 @@ export default function AdminDiscountsPage() {
                         {discount.code}
                       </td>
                       <td className="py-3">
+                        {discount.source === "wheel"
+                          ? "Wheel"
+                          : discount.source === "newsletter"
+                            ? "Newsletter"
+                            : "Manual"}
+                      </td>
+                      <td className="py-3">
                         {discount.freeShipping
                           ? "Free shipping"
                           : discount.type === "PERCENTAGE"
-                          ? `${parseFloat(discount.value)}%`
-                          : `EUR ${parseFloat(discount.value).toFixed(2)}`}
+                          ? `${Number(discount.value)}%`
+                          : `EUR ${Number(discount.value).toFixed(2)}`}
                       </td>
                       <td className="py-3">
-                        {discount.minOrderValue
-                          ? `EUR ${parseFloat(discount.minOrderValue).toFixed(2)}`
+                        {discount.boundEmail || "-"}
+                      </td>
+                      <td className="py-3">
+                        {discount.minOrderValue != null
+                          ? `EUR ${Number(discount.minOrderValue).toFixed(2)}`
                           : "-"}
                       </td>
                       <td className="py-3">
-                        {discount.usedCount}
-                        {discount.maxUses ? ` / ${discount.maxUses}` : ""}
+                        {discount.usedAt ? "Used" : discount.usedCount}
+                        {!discount.usedAt && discount.maxUses ? ` / ${discount.maxUses}` : ""}
                       </td>
                       <td className="py-3">
                         {discount.expiresAt

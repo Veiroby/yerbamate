@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { rememberDiscountCode } from "@/lib/discount-cookie";
 import { useOptionalTranslation } from "@/lib/translation-context";
 
 type PopupSettings = {
@@ -60,6 +61,7 @@ export function NewsletterPopup() {
       if (res.ok) {
         setStatus("success");
         setReceivedDiscountCode(data.discountCode ?? null);
+        if (data.discountCode) rememberDiscountCode(data.discountCode);
         setMessage("");
         localStorage.setItem("newsletter-subscribed", "true");
       } else {

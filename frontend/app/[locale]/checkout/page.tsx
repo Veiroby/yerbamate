@@ -13,7 +13,8 @@ import { Ga4BeginCheckout } from "@/app/components/ga4-events";
 import { isMaksekeskusConfigured } from "@/lib/maksekeskus";
 import { isValidLocale, getTranslations, createT } from "@/lib/i18n";
 import { calculateBundleSavings } from "@/lib/pricing/bundles";
-import { decideCheckoutDiscount } from "@/lib/discount-redemption";
+import { DISCOUNT_COOKIE } from "@/lib/discount-cookie";
+import { resolveCheckoutDiscount } from "@/lib/discount-redemption";
 
 async function getCartWithItems() {
   const sessionId = (await cookies()).get("cart_session_id")?.value;
@@ -55,6 +56,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
   const { locale } = await params;
   if (!isValidLocale(locale)) return null;
   const { discountCode } = await searchParams;
+  const rememberedCode = (await cookies()).get(DISCOUNT_COOKIE)?.value ?? null;
   const [cart, user, globalBundles] = await Promise.all([
     getCartWithItems(),
     getCurrentUser(),
@@ -96,21 +98,32 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
     quantity: item.quantity,
     isPreorder: Boolean(item.product?.isPreorder),
   }));
-  const discountDecision = await decideCheckoutDiscount({
-    code: discountCode,
+  const accountEmail = user?.email?.trim().toLowerCase() || null;
+  const orderEmail = accountEmail;
+  const discountDecision = await resolveCheckoutDiscount({
+    explicitCode: discountCode,
+    rememberedCode,
+    accountEmail,
     lines: discountLines,
     subtotal,
+    orderEmail,
     locale,
   });
 
   let discountAmount = 0;
   let appliedDiscountCode: string | null = null;
+  let discountBoundEmail: string | null = null;
   let freeShipping = false;
   let discountNotice: string | null = null;
   if (discountDecision.action === "apply") {
     discountAmount = discountDecision.discountAmount;
     appliedDiscountCode = discountDecision.code;
     freeShipping = discountDecision.freeShipping;
+    const bound = await prisma.discountCode.findUnique({
+      where: { code: discountDecision.code },
+      select: { boundEmail: true },
+    });
+    discountBoundEmail = bound?.boundEmail ?? null;
   } else if (discountDecision.action === "reject") {
     discountNotice = discountDecision.error;
   }
@@ -194,6 +207,8 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
               initialShippingAmount={shippingAmount}
               maksekeskusAvailable={makseEnabled && isMaksekeskusConfigured()}
               locale={locale}
+              defaultEmail={accountEmail ?? ""}
+              discountBoundEmail={discountBoundEmail}
             />
             </div>
 
@@ -237,6 +252,17 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
                     </div>
                   ))}
                 </div>
+                {appliedDiscountCode ? (
+                  <p className="border border-forest bg-cream px-4 py-3 text-[14px] text-forest">
+                    {freeShipping
+                      ? t("checkout.freeShippingApplied", { code: appliedDiscountCode })
+                      : t("checkout.discountApplied", {
+                          code: appliedDiscountCode,
+                          currency,
+                          amount: discountAmount.toFixed(2),
+                        })}
+                  </p>
+                ) : null}
                 <dl className="space-y-4 text-[14px] text-forest">
                   <div className="flex justify-between">
                     <dt className="text-gray-500">{t("cart.subtotal")}</dt>

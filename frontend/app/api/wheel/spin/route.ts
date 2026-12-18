@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
+import { DISCOUNT_COOKIE } from "@/lib/discount-cookie";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { WHEEL_SPIN_RATE_LIMIT, WHEEL_SPIN_RATE_WINDOW_MS } from "@/lib/wheel/config";
+import { WHEEL_CODE_VALID_DAYS, WHEEL_SPIN_RATE_LIMIT, WHEEL_SPIN_RATE_WINDOW_MS } from "@/lib/wheel/config";
 import { hashWheelIp, performWheelSpin, type SpinRequest } from "@/lib/wheel/spin-service";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +34,17 @@ export async function POST(request: Request) {
       request: body,
       ipHash: hashWheelIp(ip),
     });
-    return NextResponse.json(result.body, { status: result.httpStatus });
+    const response = NextResponse.json(result.body, { status: result.httpStatus });
+    const code = result.httpStatus === 200 && "discountCode" in result.body ? result.body.discountCode : null;
+    if (code) {
+      response.cookies.set(DISCOUNT_COOKIE, code, {
+        path: "/",
+        maxAge: WHEEL_CODE_VALID_DAYS * 24 * 60 * 60,
+        sameSite: "lax",
+        httpOnly: false,
+      });
+    }
+    return response;
   } catch (error) {
     console.error("[wheel] spin failed", error);
     return NextResponse.json({ status: "error", error: "server" }, { status: 500 });

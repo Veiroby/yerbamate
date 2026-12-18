@@ -1,5 +1,6 @@
 "use client";
 import { FormEvent, useEffect, useState } from "react";
+import { rememberDiscountCode } from "@/lib/discount-cookie";
 import SpinWheel from "./SpinWheel";
 import {
   CLAIM_STEPS, outcomeById, sliceIndexOf,
@@ -188,6 +189,7 @@ export default function SpinToWinGame({ lang, variant = "page", showPrizeList = 
       });
       const data = (await res.json()) as SpinResponse;
       if (data.status === "error") throw new Error(data.error);
+      if (data.status === "ok" && data.discountCode) rememberDiscountCode(data.discountCode);
       if (data.status === "ok" || data.status === "already_spun") onSpinRecorded?.();
       setResult(data);
       const slice = typeof data.sliceIndex === "number" ? data.sliceIndex : sliceIndexOf(data.prizeId);

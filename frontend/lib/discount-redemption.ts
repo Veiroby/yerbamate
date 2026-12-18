@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/app/generated/prisma/client";
+import { checkoutDiscountCandidates, selectCheckoutDiscount } from "@/lib/checkout-discount";
 import {
   quoteDiscountRecord,
   type AppliedDiscount,
@@ -55,6 +56,50 @@ function asRecord(row: {
   wheelSpinId: string | null;
 }): DiscountRecord {
   return row;
+}
+
+export async function findOpenDiscountCodesForEmail(email: string | null | undefined): Promise<string[]> {
+  const boundEmail = email?.trim().toLowerCase() ?? "";
+  if (!boundEmail) return [];
+  const now = new Date();
+  const rows = await prisma.discountCode.findMany({
+    where: {
+      boundEmail,
+      active: true,
+      usedAt: null,
+      OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+    },
+    orderBy: { createdAt: "desc" },
+    take: 5,
+    select: { code: true },
+  });
+  return rows.map((row) => row.code);
+}
+
+export async function resolveCheckoutDiscount(input: {
+  explicitCode?: string | null;
+  rememberedCode?: string | null;
+  accountEmail?: string | null;
+  lines: CheckoutLine[];
+  subtotal: number;
+  orderEmail?: string | null;
+  locale?: string | null;
+}): Promise<CheckoutDiscountDecision> {
+  const accountCodes = await findOpenDiscountCodesForEmail(input.accountEmail);
+  const candidates = checkoutDiscountCandidates({
+    explicit: input.explicitCode,
+    remembered: input.rememberedCode,
+    accountCodes,
+  });
+  return selectCheckoutDiscount(candidates, (code) =>
+    decideCheckoutDiscount({
+      code,
+      lines: input.lines,
+      subtotal: input.subtotal,
+      orderEmail: input.orderEmail,
+      locale: input.locale,
+    }),
+  );
 }
 
 export async function decideCheckoutDiscount(input: {

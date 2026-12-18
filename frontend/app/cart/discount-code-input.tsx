@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { useTranslation } from "@/lib/translation-context";
+import { forgetRememberedDiscountCode, readRememberedDiscountCode, rememberDiscountCode } from "@/lib/discount-cookie";
 
 type Applied = {
   code: string;
@@ -19,46 +21,63 @@ type Props = {
 
 export function DiscountCodeInput({ subtotal, currency, onDiscountApplied }: Props) {
   const pathname = usePathname();
+  const { t } = useTranslation();
   const locale = pathname?.match(/^\/(lv|en)/)?.[1] ?? "en";
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [appliedDiscount, setAppliedDiscount] = useState<Applied | null>(null);
+  const autoTried = useRef(false);
 
-  const handleApply = async () => {
-    if (!code.trim()) return;
-
+  async function applyCode(raw: string, quiet: boolean) {
+    const trimmed = raw.trim();
+    if (!trimmed) return false;
     setLoading(true);
-    setError("");
-
+    if (!quiet) setError("");
     try {
       const res = await fetch("/api/cart/discount", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: code.trim(), subtotal, locale }),
+        body: JSON.stringify({ code: trimmed, subtotal, locale }),
       });
-
       const data = await res.json();
-
       if (!res.ok) {
-        setError(data.error || "Invalid discount code");
-        return;
+        if (!quiet) setError(data.error || t("cart.discountInvalid"));
+        return false;
       }
-
+      rememberDiscountCode(data.code);
       setAppliedDiscount(data);
       onDiscountApplied?.(data);
       setCode("");
+      setError("");
+      return true;
     } catch {
-      setError("Failed to apply discount code");
+      if (!quiet) setError(t("cart.discountFailed"));
+      return false;
     } finally {
       setLoading(false);
     }
+  }
+
+  useEffect(() => {
+    if (autoTried.current) return;
+    autoTried.current = true;
+    const saved = readRememberedDiscountCode();
+    if (saved) void applyCode(saved, true);
+    // Apply the remembered code once when the cart summary mounts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleApply = () => {
+    void applyCode(code, false);
   };
 
   const handleRemove = () => {
     setAppliedDiscount(null);
     onDiscountApplied?.(null);
     setError("");
+    forgetRememberedDiscountCode();
+    void fetch("/api/cart/discount", { method: "DELETE" });
   };
 
   if (appliedDiscount) {
@@ -66,7 +85,7 @@ export function DiscountCodeInput({ subtotal, currency, onDiscountApplied }: Pro
       <div className="border border-border-divider px-3.5 py-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <p className="text-[12px] text-muted">Discount applied</p>
+            <p className="text-[12px] text-muted">{t("cart.discountApplied")}</p>
             <p className="text-[14px] text-forest">{appliedDiscount.code}</p>
           </div>
           <div className="text-right">
@@ -82,7 +101,7 @@ export function DiscountCodeInput({ subtotal, currency, onDiscountApplied }: Pro
               onClick={handleRemove}
               className="text-xs text-gray-500 hover:text-black underline"
             >
-              Remove
+              {t("cart.removeDiscount")}
             </button>
           </div>
         </div>
@@ -103,7 +122,7 @@ export function DiscountCodeInput({ subtotal, currency, onDiscountApplied }: Pro
             type="text"
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
-            placeholder="Discount code"
+            placeholder={t("cart.discountPlaceholder")}
             className="w-full border border-border-divider bg-transparent py-3 pl-3 pr-3 text-[13px] text-forest placeholder:text-muted focus:border-forest focus:outline-none"
           />
         </div>
@@ -113,7 +132,7 @@ export function DiscountCodeInput({ subtotal, currency, onDiscountApplied }: Pro
           disabled={loading || !code.trim()}
           className="shrink-0 px-3 text-[13px] text-forest disabled:opacity-50"
         >
-          {loading ? "..." : "Apply"}
+          {loading ? "..." : t("cart.applyDiscount")}
         </button>
       </div>
       {error && <p className="text-xs text-red-600">{error}</p>}

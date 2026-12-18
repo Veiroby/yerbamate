@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { DISCOUNT_COOKIE } from "@/lib/discount-cookie";
 import { randomBytes } from "crypto";
 import { prisma } from "@/lib/db";
 import { addContactToResend, sendEmail, isEmailConfigured } from "@/lib/email";
@@ -19,19 +20,29 @@ function generateDiscountCode(): string {
   return code;
 }
 
-async function createUniqueDiscountCode(): Promise<string> {
+function newsletterCode(): string {
+  return `NEWS-${generateDiscountCode().slice(0, 6)}`;
+}
+
+function newsletterDiscountData(email: string, code: string) {
+  return {
+    code,
+    type: "PERCENTAGE" as const,
+    value: 10,
+    maxUses: 1,
+    singleUse: true,
+    active: true,
+    boundEmail: email,
+    expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+  };
+}
+
+async function createUniqueDiscountCode(email: string): Promise<string> {
   for (let attempt = 0; attempt < 5; attempt++) {
-    const code = generateDiscountCode();
+    const code = newsletterCode();
     try {
       await prisma.discountCode.create({
-        data: {
-          code,
-          type: "PERCENTAGE",
-          value: 10,
-          maxUses: 1,
-          active: true,
-          expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-        },
+        data: newsletterDiscountData(email, code),
       });
       return code;
     } catch (err: unknown) {
@@ -42,19 +53,12 @@ async function createUniqueDiscountCode(): Promise<string> {
   throw new Error("Failed to generate unique discount code");
 }
 
-async function createUniqueDiscountCodeTx(tx: typeof prisma): Promise<string> {
+async function createUniqueDiscountCodeTx(tx: typeof prisma, email: string): Promise<string> {
   for (let attempt = 0; attempt < 5; attempt++) {
-    const code = generateDiscountCode();
+    const code = newsletterCode();
     try {
       await tx.discountCode.create({
-        data: {
-          code,
-          type: "PERCENTAGE",
-          value: 10,
-          maxUses: 1,
-          active: true,
-          expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-        },
+        data: newsletterDiscountData(email, code),
       });
       return code;
     } catch (err: unknown) {
@@ -112,14 +116,14 @@ export async function POST(request: Request) {
 
     if (existing) {
       // Already subscribed users may request a fresh code from popup/account flows.
-      discountCode = await createUniqueDiscountCode();
+      discountCode = await createUniqueDiscountCode(email);
     } else {
       try {
         discountCode = await prisma.$transaction(async (tx) => {
           await tx.newsletterSubscriber.create({
             data: { email },
           });
-          return createUniqueDiscountCodeTx(tx as typeof prisma);
+          return createUniqueDiscountCodeTx(tx as typeof prisma, email);
         });
       } catch (dbErr: unknown) {
         const isDuplicate =
@@ -129,7 +133,7 @@ export async function POST(request: Request) {
           (dbErr as { code?: string }).code === "P2002";
         if (isDuplicate) {
           // Race condition: subscriber was created in parallel; still issue a code.
-          discountCode = await createUniqueDiscountCode();
+          discountCode = await createUniqueDiscountCode(email);
         } else {
           throw dbErr;
         }
@@ -151,13 +155,22 @@ export async function POST(request: Request) {
       console.error("[newsletter] Resend threw", e);
     }
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       ok: true,
       message: existing ? "You're already subscribed. New code generated." : "Thanks for subscribing!",
       discountCode,
       discountPercent: 10,
       emailSent,
     });
+    if (discountCode) {
+      response.cookies.set(DISCOUNT_COOKIE, discountCode, {
+        path: "/",
+        maxAge: 30 * 24 * 60 * 60,
+        sameSite: "lax",
+        httpOnly: false,
+      });
+    }
+    return response;
   } catch (err) {
     console.error("[newsletter] subscribe failed", err);
     return NextResponse.json(
