@@ -721,13 +721,35 @@
     width: calc(100% - 32px);
   }
 
+  /* Homepage puts both classes on the same <section>, so a descendant
+     selector would miss it. Stacked offer + collection panels bleed to
+     the viewport edges. Copy and cards keep their own padding. The catalog
+     and how-it-works blocks stay on the inset wrap above. */
+  .ym-preorder.fx-section,
+  .ym-preorder .fx-section {
+    overflow-x: clip;
+  }
+
+  .ym-preorder.fx-section > .fx-wrap,
+  .ym-preorder .fx-section > .fx-wrap {
+    width: 100%;
+    max-width: 100%;
+    margin-inline: 0;
+  }
+
   .ym-preorder .fx-feature {
     flex-direction: column;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .ym-preorder .fx-offer {
     flex-basis: auto;
     min-height: 0;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     padding: 36px 24px 32px;
     gap: 26px;
   }
@@ -738,7 +760,19 @@
     letter-spacing: -1px;
   }
 
+  /* Long Latvian kickers must wrap instead of forcing the panel wider than the screen. */
+  .ym-preorder .fx-kicker {
+    align-items: flex-start;
+  }
+
+  .ym-preorder .fx-kicker > span:last-child {
+    min-width: 0;
+  }
+
   .ym-preorder .fx-collection {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     padding: 24px 0 22px;
   }
 
@@ -758,19 +792,26 @@
     align-items: baseline;
     text-align: left;
     flex-direction: row;
+    flex-wrap: wrap;
     gap: 14px;
+    white-space: normal;
   }
 
   .ym-preorder .pcar-track {
+    min-width: 0;
+    max-width: 100%;
     padding: 0 20px 0;
     scroll-padding-left: 20px;
     height: auto;
     gap: 12px;
   }
 
+  /* Size cards from the track. 100vw includes the scrollbar and can
+     open a horizontal page scroll once these panels are full bleed. */
   .ym-preorder .pcard {
-    flex-basis: min(320px, calc(100vw - 88px));
-    width: min(320px, calc(100vw - 88px));
+    flex: 0 0 min(320px, calc(100% - 16px));
+    width: min(320px, calc(100% - 16px));
+    max-width: calc(100% - 16px);
   }
 
   .ym-preorder .pcard-name {
@@ -781,6 +822,13 @@
     padding: 16px 20px 0;
     flex-wrap: wrap;
     gap: 8px;
+    min-width: 0;
+  }
+
+  .ym-preorder .fx-col-foot p,
+  .ym-preorder .fx-all-link {
+    min-width: 0;
+    white-space: normal;
   }
 
   .ym-preorder .fx-feature--hero .fx-offer,
@@ -819,6 +867,7 @@
   .ym-preorder .fx-grid .pcard {
     width: auto;
     flex-basis: auto;
+    max-width: none;
   }
 
   .ym-preorder .fx-grid .pcard-body {
