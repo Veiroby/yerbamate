@@ -48,18 +48,23 @@ async function main() {
       preorderCode: product.id,
       currency: "EUR",
     };
+    const priceEUR = product.priceEUR;
+    if (priceEUR == null || !(priceEUR > 0)) {
+      throw new Error(`Missing approved EUR price for ${product.id}`);
+    }
     const existing = await prisma.product.findUnique({ where: { slug: product.slug } });
+    const unpublished = !existing || existing.priceEUR == null || Number(existing.priceEUR) <= 0;
     const saved = existing
       ? await prisma.product.update({
           where: { id: existing.id },
-          data,
+          data: unpublished ? { ...data, price: priceEUR, priceEUR } : data,
         })
       : await prisma.product.create({
           data: {
             id: `preorder_${product.slug}`,
             slug: product.slug,
-            price: 0,
-            priceEUR: null,
+            price: priceEUR,
+            priceEUR,
             active: true,
             ...data,
           },
@@ -84,7 +89,7 @@ async function main() {
     }
   }
 
-  console.log(`Pre-order catalog ready: ${products.length} products, prices left unpublished.`);
+  console.log(`Pre-order catalog ready: ${products.length} products with approved EUR prices where still unpublished.`);
 }
 
 main()

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { BROWN_LABEL_SLUGS, preorderCatalog } from "@/lib/preorder-catalog";
+import { APPROVED_PREORDER_EUR, BROWN_LABEL_SLUGS, preorderCatalog } from "@/lib/preorder-catalog";
 import {
   countdownRemaining,
   DEFAULT_PREORDER_ENDS_AT,
@@ -65,11 +65,29 @@ describe("pre-order campaign", () => {
     }
   });
 
-  it("does not ship Argentine peso prices in the storefront catalog", () => {
+  it("ships the approved EUR prices and no Argentine peso amounts", () => {
     const raw = readFileSync(new URL("../data/preorder-products.json", import.meta.url), "utf8");
+    const migration = readFileSync(
+      new URL("../prisma/migrations/20261218140000_preorder_eur_prices/migration.sql", import.meta.url),
+      "utf8",
+    );
     expect(raw).not.toContain("catalogPriceARS");
     expect(raw).not.toContain("ARS");
-    expect(preorderCatalog()).toHaveLength(26);
-    expect(preorderCatalog().every((product) => product.priceEUR == null)).toBe(true);
+    const bundled = JSON.parse(raw).products as { id: string; priceEUR: number }[];
+    const products = preorderCatalog();
+    expect(products).toHaveLength(26);
+    expect(Object.keys(APPROVED_PREORDER_EUR)).toHaveLength(26);
+    for (const product of products) {
+      const price = APPROVED_PREORDER_EUR[product.id];
+      expect(price).toBeGreaterThan(0);
+      expect(product.priceEUR).toBe(price);
+      expect(bundled.find((item) => item.id === product.id)?.priceEUR).toBe(price);
+      expect(raw).toContain(`"id": "${product.id}"`);
+      expect(migration).toContain(`'${product.id}'`);
+      expect(migration).toContain(price.toFixed(2));
+      expect(Math.round(price * 100)).toBe(Math.round(Number(price.toFixed(2)) * 100));
+    }
+    expect(migration).toContain('"priceEUR" IS NULL');
+    expect(migration.match(/UPDATE "Product"/g)).toHaveLength(26);
   });
 });
