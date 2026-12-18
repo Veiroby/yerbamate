@@ -1,28 +1,29 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname } from "next/navigation";
+
+type Applied = {
+  code: string;
+  type: string;
+  value: number;
+  discountAmount: number;
+  freeShipping?: boolean;
+};
 
 type Props = {
   subtotal: number;
   currency: string;
-  onDiscountApplied?: (discount: {
-    code: string;
-    type: string;
-    value: number;
-    discountAmount: number;
-  } | null) => void;
+  onDiscountApplied?: (discount: Applied | null) => void;
 };
 
 export function DiscountCodeInput({ subtotal, currency, onDiscountApplied }: Props) {
+  const pathname = usePathname();
+  const locale = pathname?.match(/^\/(lv|en)/)?.[1] ?? "en";
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [appliedDiscount, setAppliedDiscount] = useState<{
-    code: string;
-    type: string;
-    value: number;
-    discountAmount: number;
-  } | null>(null);
+  const [appliedDiscount, setAppliedDiscount] = useState<Applied | null>(null);
 
   const handleApply = async () => {
     if (!code.trim()) return;
@@ -34,7 +35,7 @@ export function DiscountCodeInput({ subtotal, currency, onDiscountApplied }: Pro
       const res = await fetch("/api/cart/discount", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: code.trim(), subtotal }),
+        body: JSON.stringify({ code: code.trim(), subtotal, locale }),
       });
 
       const data = await res.json();
@@ -70,7 +71,11 @@ export function DiscountCodeInput({ subtotal, currency, onDiscountApplied }: Pro
           </div>
           <div className="text-right">
             <p className="text-sm font-semibold text-red-600">
-              -{currency} {appliedDiscount.discountAmount.toFixed(2)}
+              {appliedDiscount.freeShipping
+                ? locale === "lv"
+                  ? "Bezmaksas piegāde"
+                  : "Free shipping"
+                : `-${currency} ${appliedDiscount.discountAmount.toFixed(2)}`}
             </p>
             <button
               type="button"

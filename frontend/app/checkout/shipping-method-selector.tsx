@@ -255,6 +255,8 @@ type Props = {
   onShippingMethodChange?: (methodId: string) => void;
   /** Called when the selected method’s price is known or changes. */
   onShippingCostChange?: (amount: number) => void;
+  /** When a free-shipping code is applied, methods stay selectable and prices display as zero. */
+  freeShipping?: boolean;
   showSectionHeading?: boolean;
   locale?: "lv" | "en";
 };
@@ -267,6 +269,7 @@ export function ShippingMethodSelector({
   onMethodsLoaded,
   onShippingMethodChange,
   onShippingCostChange,
+  freeShipping = false,
   showSectionHeading = true,
   locale,
 }: Props) {
@@ -280,6 +283,7 @@ export function ShippingMethodSelector({
   const [pickupLoading, setPickupLoading] = useState(false);
 
   const isDpdSelected = selectedId === DPD_PARCEL_MACHINE_METHOD_ID;
+  const shownAmount = (amount: number) => (freeShipping ? 0 : amount);
 
   const handleMethodChange = (methodId: string) => {
     setSelectedId(methodId);
@@ -351,9 +355,9 @@ export function ShippingMethodSelector({
   useEffect(() => {
     const m = methods.find((x) => x.id === selectedId);
     if (m && selectedId) {
-      onShippingCostChange?.(m.amount);
+      onShippingCostChange?.(freeShipping ? 0 : m.amount);
     }
-  }, [methods, selectedId, onShippingCostChange]);
+  }, [methods, selectedId, onShippingCostChange, freeShipping]);
 
   useEffect(() => {
     if (!isDpdSelected || !country) {
@@ -457,7 +461,7 @@ export function ShippingMethodSelector({
                   />
                 </span>
                 <span className="text-sm font-semibold text-black">
-                  {currency} {method.amount.toFixed(2)}
+                  {currency} {shownAmount(method.amount).toFixed(2)}
                   {method.estimatedDays && method.id === DPD_PARCEL_MACHINE_METHOD_ID ? (
                     <span className="ml-1 text-xs font-normal text-gray-500">
                       {locale === "lv"
@@ -504,7 +508,7 @@ export function ShippingMethodSelector({
                 </span>
               </span>
               <span className="font-medium text-black">
-                {currency} {method.amount.toFixed(2)}
+                {currency} {shownAmount(method.amount).toFixed(2)}
               </span>
             </label>
           ))}

@@ -1,83 +1,64 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
+import { quoteCartDiscount } from "@/lib/discount-redemption";
+import type { CheckoutLine } from "@/lib/discount-quote";
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { code, subtotal } = body;
+    const { code, subtotal, locale } = body as {
+      code?: string;
+      subtotal?: number;
+      locale?: string;
+    };
 
-    if (!code) {
-      return NextResponse.json(
-        { error: "Discount code is required" },
-        { status: 400 },
-      );
+    if (!code?.trim()) {
+      return NextResponse.json({ error: "Discount code is required" }, { status: 400 });
     }
 
-    const discount = await prisma.discountCode.findUnique({
-      where: { code: code.toUpperCase() },
-    });
+    const sessionId = (await cookies()).get("cart_session_id")?.value;
+    let lines: CheckoutLine[] = [];
+    let cartSubtotal = typeof subtotal === "number" && Number.isFinite(subtotal) ? subtotal : 0;
 
-    if (!discount) {
-      return NextResponse.json(
-        { error: "Invalid discount code" },
-        { status: 400 },
-      );
-    }
-
-    if (!discount.active) {
-      return NextResponse.json(
-        { error: "This discount code is no longer active" },
-        { status: 400 },
-      );
-    }
-
-    if (discount.expiresAt && new Date(discount.expiresAt) < new Date()) {
-      return NextResponse.json(
-        { error: "This discount code has expired" },
-        { status: 400 },
-      );
-    }
-
-    if (discount.maxUses && discount.usedCount >= discount.maxUses) {
-      return NextResponse.json(
-        { error: "This discount code has reached its maximum uses" },
-        { status: 400 },
-      );
-    }
-
-    if (
-      discount.minOrderValue &&
-      subtotal < Number(discount.minOrderValue)
-    ) {
-      return NextResponse.json(
-        {
-          error: `Minimum order value of EUR ${Number(discount.minOrderValue).toFixed(2)} required`,
+    if (sessionId) {
+      const cart = await prisma.cart.findUnique({
+        where: { sessionId },
+        include: {
+          items: { include: { product: { select: { isPreorder: true } } } },
         },
-        { status: 400 },
-      );
+      });
+      if (cart && cart.items.length > 0) {
+        lines = cart.items.map((item) => ({
+          unitPrice: Number(item.unitPrice),
+          quantity: item.quantity,
+          isPreorder: Boolean(item.product?.isPreorder),
+        }));
+        cartSubtotal = lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0);
+      }
     }
 
-    let discountAmount: number;
-    if (discount.type === "PERCENTAGE") {
-      discountAmount = (subtotal * Number(discount.value)) / 100;
-    } else {
-      discountAmount = Math.min(Number(discount.value), subtotal);
+    const quote = await quoteCartDiscount({
+      code,
+      lines,
+      subtotal: cartSubtotal,
+      locale: locale === "lv" || locale === "en" ? locale : "en",
+    });
+    if ("error" in quote) {
+      return NextResponse.json({ error: quote.error }, { status: 400 });
     }
 
     return NextResponse.json({
       valid: true,
-      code: discount.code,
-      type: discount.type,
-      value: Number(discount.value),
-      discountAmount: Math.round(discountAmount * 100) / 100,
+      code: quote.code,
+      type: quote.type,
+      value: quote.value,
+      discountAmount: quote.discountAmount,
+      freeShipping: quote.freeShipping,
     });
   } catch (error) {
     console.error("Error validating discount code:", error);
-    return NextResponse.json(
-      { error: "Failed to validate discount code" },
-      { status: 500 },
-    );
+    return NextResponse.json({ error: "Failed to validate discount code" }, { status: 500 });
   }
 }
 

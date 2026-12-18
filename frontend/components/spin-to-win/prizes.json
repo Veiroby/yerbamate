@@ -1,0 +1,499 @@
+{
+  "_note": "Prize odds set by the owner on 2026-12-18. Weights are out of 1000. Free shipping takes the remaining probability: 1000 - (1+10+20+50+200+2) = 717 (71.7%). Visual slice count does NOT change the odds: the server rolls against outcomes[].weight, then, for gourd/tea, picks one product uniformly from pools[pool]. Pools contain ONLY products that are in stock on yerbatea.lv (owner correction 2026-12-18: \"check only what is in stock\"); accessories, mate drinks, sold-out products and Rosamonte Traditional 1kg are excluded. The server must re-check stock at spin time.",
+  "totalWeight": 1000,
+  "spinsPerEmail": 1,
+  "codeValidDays": 14,
+  "codeAlphabet": "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
+  "outcomes": [
+    {
+      "id": "gourd",
+      "type": "claim",
+      "pool": "gourds",
+      "weight": 1,
+      "grand": true,
+      "odds": "1 in 1000",
+      "label": {
+        "lv": "Bezmaksas mate trauks",
+        "en": "Free gourd"
+      },
+      "short": {
+        "lv": [
+          "Bezmaksas",
+          "mate trauks"
+        ],
+        "en": [
+          "Free",
+          "gourd"
+        ]
+      }
+    },
+    {
+      "id": "tea",
+      "type": "claim",
+      "pool": "teas",
+      "weight": 10,
+      "odds": "1 in 100",
+      "label": {
+        "lv": "Bezmaksas yerba tēja",
+        "en": "Free yerba tea"
+      },
+      "short": {
+        "lv": [
+          "Bezmaksas",
+          "yerba tēja"
+        ],
+        "en": [
+          "Free",
+          "yerba tea"
+        ]
+      }
+    },
+    {
+      "id": "off20",
+      "type": "discount",
+      "codePrefix": "YT20",
+      "weight": 20,
+      "odds": "1 in 50",
+      "label": {
+        "lv": "20% atlaide",
+        "en": "20% off"
+      },
+      "short": {
+        "lv": [
+          "20%",
+          "atlaide"
+        ],
+        "en": [
+          "20%",
+          "off"
+        ]
+      }
+    },
+    {
+      "id": "off15",
+      "type": "discount",
+      "codePrefix": "YT15",
+      "weight": 50,
+      "odds": "1 in 20",
+      "label": {
+        "lv": "15% atlaide",
+        "en": "15% off"
+      },
+      "short": {
+        "lv": [
+          "15%",
+          "atlaide"
+        ],
+        "en": [
+          "15%",
+          "off"
+        ]
+      }
+    },
+    {
+      "id": "off10",
+      "type": "discount",
+      "codePrefix": "YT10",
+      "weight": 200,
+      "odds": "1 in 5",
+      "label": {
+        "lv": "10% atlaide",
+        "en": "10% off"
+      },
+      "short": {
+        "lv": [
+          "10%",
+          "atlaide"
+        ],
+        "en": [
+          "10%",
+          "off"
+        ]
+      }
+    },
+    {
+      "id": "none",
+      "type": "none",
+      "weight": 2,
+      "odds": "1 in 500",
+      "label": {
+        "lv": "Pamēģini citreiz",
+        "en": "No prize"
+      },
+      "short": {
+        "lv": [
+          "Pamēģini",
+          "citreiz"
+        ],
+        "en": [
+          "No",
+          "prize"
+        ]
+      }
+    },
+    {
+      "id": "shipping",
+      "type": "discount",
+      "codePrefix": "YTSHIP",
+      "freeShipping": true,
+      "weight": 717,
+      "odds": "remaining = 717 in 1000",
+      "label": {
+        "lv": "Bezmaksas piegāde",
+        "en": "Free shipping"
+      },
+      "short": {
+        "lv": [
+          "Bezmaksas",
+          "piegāde"
+        ],
+        "en": [
+          "Free",
+          "shipping"
+        ]
+      }
+    }
+  ],
+  "slices": [
+    {
+      "id": "shipping",
+      "angle": 26
+    },
+    {
+      "id": "off10",
+      "angle": 26
+    },
+    {
+      "id": "off15",
+      "angle": 22
+    },
+    {
+      "id": "shipping",
+      "angle": 26
+    },
+    {
+      "id": "off20",
+      "angle": 20
+    },
+    {
+      "id": "off10",
+      "angle": 26
+    },
+    {
+      "id": "tea",
+      "angle": 18
+    },
+    {
+      "id": "shipping",
+      "angle": 26
+    },
+    {
+      "id": "off10",
+      "angle": 26
+    },
+    {
+      "id": "none",
+      "angle": 12
+    },
+    {
+      "id": "shipping",
+      "angle": 26
+    },
+    {
+      "id": "off15",
+      "angle": 22
+    },
+    {
+      "id": "off10",
+      "angle": 26
+    },
+    {
+      "id": "shipping",
+      "angle": 26
+    },
+    {
+      "id": "off20",
+      "angle": 20
+    },
+    {
+      "id": "gourd",
+      "angle": 12
+    }
+  ],
+  "poolsSource": "https://yerbatea.lv/api/products + https://yerbatea.lv/lv/products (Izpārdots badges), re-checked 2026-12-18 12:3x",
+  "pools": {
+    "gourds": [
+      {
+        "id": "cmo3cyr8s00007y6f5pbhm6m0",
+        "slug": "Black Imperial Perito Yerba Mate Gourd",
+        "name": "Black Imperial Perito Yerba Mate Gourd",
+        "category": "mate-gourd",
+        "priceEur": "75",
+        "weight": "400g.",
+        "stock": "instock",
+        "image": "https://yerbatea.lv/uploads/products/cmo3cyr8s00007y6f5pbhm6m0/cutout-1796405432290-0.png",
+        "localImage": "images/sm/black-imperial-perito-yerba-mate-gourd.png",
+        "url": "https://yerbatea.lv/lv/products/Black%20Imperial%20Perito%20Yerba%20Mate%20Gourd",
+        "quantity": 3
+      }
+    ],
+    "teas": [
+      {
+        "id": "cmmqpi5ne0000936feiyo5o5w",
+        "slug": "amanda-traditional-500g",
+        "name": "Amanda Traditional",
+        "category": "yerba-mate",
+        "priceEur": "6",
+        "weight": "500g",
+        "stock": "instock",
+        "image": "https://yerbatea.lv/uploads/products/cmmqpi5ne0000936feiyo5o5w/cutout-1796405432290-0.png",
+        "localImage": "images/sm/amanda-traditional-500g.png",
+        "url": "https://yerbatea.lv/lv/products/amanda-traditional-500g",
+        "quantity": 6
+      },
+      {
+        "id": "cd66fca82f28505021aff02c1",
+        "slug": "m3102",
+        "name": "Campesino Kutuava 500 g",
+        "category": "yerba-mate",
+        "priceEur": "10.84",
+        "weight": null,
+        "stock": "instock",
+        "image": "https://yerbatea.lv/uploads/products/cd66fca82f28505021aff02c1/cutout-1796405432290-0.png",
+        "localImage": "images/sm/m3102.png",
+        "url": "https://yerbatea.lv/lv/products/m3102",
+        "quantity": 10
+      },
+      {
+        "id": "cmmjkhqld0001js6ft0w9girk",
+        "slug": "canarias-1kg",
+        "name": "Canarias Traditional Yerba Mate 1kg",
+        "category": "yerba-mate",
+        "priceEur": "16",
+        "weight": "1kg",
+        "stock": "instock",
+        "image": "https://yerbatea.lv/uploads/products/cmmjkhqld0001js6ft0w9girk/cutout-1796405432290-0.png",
+        "localImage": "images/sm/canarias-1kg.png",
+        "url": "https://yerbatea.lv/lv/products/canarias-1kg",
+        "quantity": -1
+      },
+      {
+        "id": "cmmqpi5on0008936f6xru4mf4",
+        "slug": "cbse-energia-with-guarana-500g",
+        "name": "CBSe Energia with Guaraná",
+        "category": "yerba-mate",
+        "priceEur": "6",
+        "weight": "500g",
+        "stock": "instock",
+        "image": "https://yerbatea.lv/uploads/products/cmmqpi5on0008936f6xru4mf4/cutout-1796405432290-0.png",
+        "localImage": "images/sm/cbse-energia-with-guarana-500g.png",
+        "url": "https://yerbatea.lv/lv/products/cbse-energia-with-guarana-500g",
+        "quantity": -1
+      },
+      {
+        "id": "cmmqpi5ox000c936f9xiigtel",
+        "slug": "cbse-frutos-tropicales-500g",
+        "name": "CBSe Frutos Tropicales",
+        "category": "yerba-mate",
+        "priceEur": "6",
+        "weight": "500g",
+        "stock": "instock",
+        "image": "https://yerbatea.lv/uploads/products/cmmqpi5ox000c936f9xiigtel/cutout-1796405432290-0.png",
+        "localImage": "images/sm/cbse-frutos-tropicales-500g.png",
+        "url": "https://yerbatea.lv/lv/products/cbse-frutos-tropicales-500g",
+        "quantity": -1
+      },
+      {
+        "id": "cmmqpi5y2003g936fllkedw64",
+        "slug": "cruz-de-malta-500g",
+        "name": "Cruz de Malta 500g",
+        "category": "yerba-mate",
+        "priceEur": "9",
+        "weight": "500g",
+        "stock": "instock",
+        "image": "https://yerbatea.lv/uploads/products/cmmqpi5y2003g936fllkedw64/cutout-1796405432290-0.png",
+        "localImage": "images/sm/cruz-de-malta-500g.png",
+        "url": "https://yerbatea.lv/lv/products/cruz-de-malta-500g",
+        "quantity": 20
+      },
+      {
+        "id": "cmmqpi5t0001c936fuyzp527b",
+        "slug": "kurupi-menta-boldo-500g",
+        "name": "Kurupi Menta Boldo",
+        "category": "yerba-mate",
+        "priceEur": "6",
+        "weight": "500g",
+        "stock": "instock",
+        "image": "https://yerbatea.lv/uploads/products/cmmqpi5t0001c936fuyzp527b/cutout-1796405432290-0.png",
+        "localImage": "images/sm/kurupi-menta-boldo-500g.png",
+        "url": "https://yerbatea.lv/lv/products/kurupi-menta-boldo-500g",
+        "quantity": 1
+      },
+      {
+        "id": "cmmqpi5x30030936fjqxsfkx8",
+        "slug": "pajarito-500g",
+        "name": "Pajarito",
+        "category": "yerba-mate",
+        "priceEur": "8",
+        "weight": "500g",
+        "stock": "instock",
+        "image": "https://yerbatea.lv/uploads/products/cmmqpi5x30030936fjqxsfkx8/cutout-1796405432290-0.png",
+        "localImage": "images/sm/pajarito-500g.png",
+        "url": "https://yerbatea.lv/lv/products/pajarito-500g",
+        "quantity": 9
+      },
+      {
+        "id": "cmmqe2o900006l76fcrvmn3cb",
+        "slug": "rosamonte-500g",
+        "name": "Rosamonte Traditional",
+        "category": "yerba-mate",
+        "priceEur": "8",
+        "weight": "500g",
+        "stock": "instock",
+        "image": "https://yerbatea.lv/uploads/products/cmmqe2o900006l76fcrvmn3cb/cutout-1796405432290-0.png",
+        "localImage": "images/sm/rosamonte-500g.png",
+        "url": "https://yerbatea.lv/lv/products/rosamonte-500g",
+        "quantity": 10
+      }
+    ]
+  },
+  "excluded": [
+    {
+      "slug": "Bombilla 15cm",
+      "name": "Bombilla 15cm",
+      "category": "bombilla",
+      "reason": "accessory"
+    },
+    {
+      "slug": "Mate System For Stanley",
+      "name": "Mate System For Stanley",
+      "category": "accessories",
+      "reason": "accessory"
+    },
+    {
+      "slug": "club-mate-033",
+      "name": "Club-Mate 0.33 L",
+      "category": "drinks",
+      "reason": "mate drink"
+    },
+    {
+      "slug": "club-mate-05",
+      "name": "Club-Mate 0.5 L",
+      "category": "drinks",
+      "reason": "mate drink"
+    },
+    {
+      "slug": "club-mate-granat-05",
+      "name": "Club-Mate Granat 0.5 L",
+      "category": "drinks",
+      "reason": "mate drink"
+    },
+    {
+      "slug": "club-mate-cola-033",
+      "name": "Club-Mate Cola 0.33 L",
+      "category": "drinks",
+      "reason": "mate drink"
+    },
+    {
+      "slug": "mab101-1099",
+      "name": "Bombilla Bortonaggio flat 21cm",
+      "category": "yerba-mate",
+      "reason": "accessory"
+    },
+    {
+      "slug": "bombilla-cuchara-18cm-8215",
+      "name": "Bombilla Cuchara 18cm",
+      "category": "bombilla",
+      "reason": "accessory"
+    },
+    {
+      "slug": "cistici-kartacek-pro-bombillu-20cm-2110",
+      "name": "Cleaning brush for bombilla, 20cm",
+      "category": "yerba-mate",
+      "reason": "accessory"
+    },
+    {
+      "slug": "Black Camionero Yerba Mate Gourd",
+      "name": "Black Camionero Yerba Mate Gourd",
+      "category": "mate-gourd",
+      "reason": "out of stock"
+    },
+    {
+      "slug": "Black Stainless Steel Yerba Mate Gourd",
+      "name": "Black Stainless Steel Yerba Mate Gourd",
+      "category": "mate-gourd",
+      "reason": "out of stock"
+    },
+    {
+      "slug": "Black Torpedo Inguazu Yerba Mate Gourd",
+      "name": "Black Torpedo Inguazu Yerba Mate Gourd",
+      "category": "mate-gourd",
+      "reason": "out of stock"
+    },
+    {
+      "slug": "Brown Imperial Cardiel Yerba Mate Gourd",
+      "name": "Brown Imperial Cardiel Yerba Mate Gourd",
+      "category": "mate-gourd",
+      "reason": "out of stock"
+    },
+    {
+      "slug": "Brown Torpedo Iguazu Yerba Mate Gourd",
+      "name": "Brown Torpedo Iguazu Yerba Mate Gourd",
+      "category": "mate-gourd",
+      "reason": "out of stock"
+    },
+    {
+      "slug": "Camionero Algarrobo Lacquered Yerba Mate Gourd",
+      "name": "Camionero Algarrobo Lacquered Yerba Mate Gourd",
+      "category": "mate-gourd",
+      "reason": "out of stock"
+    },
+    {
+      "slug": "Torpedo Algarrobo Yerba Mate Gourd",
+      "name": "Torpedo Algarrobo Yerba Mate Gourd",
+      "category": "mate-gourd",
+      "reason": "out of stock"
+    },
+    {
+      "slug": "White Stainless Steel Yerba Mate Gourd",
+      "name": "White Stainless Steel Yerba Mate Gourd",
+      "category": "mate-gourd",
+      "reason": "out of stock"
+    },
+    {
+      "slug": "Rosamonte Traditional 1kg",
+      "name": "Rosamonte Traditional 1kg",
+      "category": "yerba-mate",
+      "reason": "out of stock / removed by owner (Rosamonte 1kg); no longer in /api/products"
+    },
+    {
+      "slug": "Baldo Traditional",
+      "name": "Baldo Traditional",
+      "category": "yerba-mate",
+      "reason": "out of stock"
+    },
+    {
+      "slug": "Canarias Traditional",
+      "name": "Canarias Traditional",
+      "category": "yerba-mate",
+      "reason": "out of stock"
+    },
+    {
+      "slug": "Playadito",
+      "name": "Playadito",
+      "category": "yerba-mate",
+      "reason": "out of stock"
+    },
+    {
+      "slug": "Taragui Traditional",
+      "name": "Taragui Traditional",
+      "category": "yerba-mate",
+      "reason": "out of stock"
+    }
+  ],
+  "stockRule": {
+    "inStockWhen": "product is active, not archived, not a draft, AND the shop shows it as available (not Izpārdots). Note: inventory quantity alone is not reliable - e.g. Playadito (qty 7), Taragui (4), Black Torpedo Inguazu (2), Camionero Algarrobo (1), Torpedo Algarrobo (1) are shown as Izpārdots; quantity -1 means untracked/unlimited and is available.",
+    "serverMust": "build pools dynamically from Prisma at spin time and never award a sold-out product"
+  },
+  "slicesNote": "16 visual slices with variable widths (degrees, sum 360). The grand-prize gourd appears once as a narrow 12-degree slice; free tea once (18), no prize once (12, narrow); free shipping 5x, 10% 4x, 15% 2x, 20% 2x. Visual widths are cosmetic only and do NOT change the server odds (outcomes[].weight / 1000)."
+}

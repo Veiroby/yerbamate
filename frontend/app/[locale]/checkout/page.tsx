@@ -13,6 +13,7 @@ import { Ga4BeginCheckout } from "@/app/components/ga4-events";
 import { isMaksekeskusConfigured } from "@/lib/maksekeskus";
 import { isValidLocale, getTranslations, createT } from "@/lib/i18n";
 import { calculateBundleSavings } from "@/lib/pricing/bundles";
+import { decideCheckoutDiscount } from "@/lib/discount-redemption";
 
 async function getCartWithItems() {
   const sessionId = (await cookies()).get("cart_session_id")?.value;
@@ -90,28 +91,28 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
           .sort()
           .join("|");
 
+  const discountLines = items.map((item) => ({
+    unitPrice: Number(item.unitPrice),
+    quantity: item.quantity,
+    isPreorder: Boolean(item.product?.isPreorder),
+  }));
+  const discountDecision = await decideCheckoutDiscount({
+    code: discountCode,
+    lines: discountLines,
+    subtotal,
+    locale,
+  });
+
   let discountAmount = 0;
   let appliedDiscountCode: string | null = null;
-
-  if (discountCode) {
-    const discount = await prisma.discountCode.findUnique({
-      where: { code: discountCode.toUpperCase() },
-    });
-
-    if (discount && discount.active) {
-      const isExpired = discount.expiresAt && new Date(discount.expiresAt) < new Date();
-      const isMaxUsed = discount.maxUses && discount.usedCount >= discount.maxUses;
-      const meetsMinOrder = !discount.minOrderValue || subtotal >= Number(discount.minOrderValue);
-
-      if (!isExpired && !isMaxUsed && meetsMinOrder) {
-        appliedDiscountCode = discount.code;
-        if (discount.type === "PERCENTAGE") {
-          discountAmount = Math.round((subtotal * Number(discount.value)) / 100 * 100) / 100;
-        } else {
-          discountAmount = Math.min(Number(discount.value), subtotal);
-        }
-      }
-    }
+  let freeShipping = false;
+  let discountNotice: string | null = null;
+  if (discountDecision.action === "apply") {
+    discountAmount = discountDecision.discountAmount;
+    appliedDiscountCode = discountDecision.code;
+    freeShipping = discountDecision.freeShipping;
+  } else if (discountDecision.action === "reject") {
+    discountNotice = discountDecision.error;
   }
 
   const destination = { country: "LV" };
@@ -127,7 +128,8 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
     locale,
   );
 
-  const estimatedTotal = Math.max(0, subtotal - bundleSavings - discountAmount) + (shipping.amount ?? 0);
+  const shippingAmount = freeShipping ? 0 : (shipping.amount ?? 0);
+  const estimatedTotal = Math.max(0, subtotal - bundleSavings - discountAmount) + shippingAmount;
   const currency = items[0]?.product?.currency ?? "EUR";
   const prefix = `/${locale}`;
   const translations = await getTranslations(locale);
@@ -177,6 +179,9 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
               }))}
             />
             <div className="min-w-0">
+            {discountNotice ? (
+              <p className="mb-4 border border-terracotta px-4 py-3 text-sm text-terracotta">{discountNotice}</p>
+            ) : null}
             <CheckoutForm
               currency={currency}
               subtotal={subtotal}
@@ -185,7 +190,8 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
               discountCode={appliedDiscountCode}
               bundleSavings={bundleSavings}
               discountAmount={discountAmount}
-              initialShippingAmount={shipping.amount ?? 0}
+              freeShipping={freeShipping}
+              initialShippingAmount={shippingAmount}
               maksekeskusAvailable={makseEnabled && isMaksekeskusConfigured()}
               locale={locale}
             />
@@ -252,10 +258,16 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
                       </dd>
                     </div>
                   )}
+                  {appliedDiscountCode && freeShipping && (
+                    <div className="flex justify-between text-red-600">
+                      <dt>{t("cart.freeShippingCode", { code: appliedDiscountCode })}</dt>
+                      <dd className="font-medium">{currency} 0.00</dd>
+                    </div>
+                  )}
                   <div className="flex justify-between">
                     <dt className="text-gray-500">{t("checkout.shipping")}</dt>
                     <dd className="font-medium text-black">
-                      {currency} {(shipping.amount ?? 0).toFixed(2)}
+                      {currency} {shippingAmount.toFixed(2)}
                     </dd>
                   </div>
                   <div className="flex justify-between border-t border-border-input pt-5 text-[20px]">

@@ -14,9 +14,10 @@ type ShippingMethod = {
 type Props = {
   subtotal: number;
   currency: string;
+  freeShipping?: boolean;
 };
 
-export function CartShippingPreview({ subtotal, currency }: Props) {
+export function CartShippingPreview({ subtotal, currency, freeShipping = false }: Props) {
   const { country: globalCountry, setCountry: setGlobalCountry } = useLocale();
   const [methods, setMethods] = useState<ShippingMethod[]>([]);
   const [loading, setLoading] = useState(true);
@@ -79,7 +80,7 @@ export function CartShippingPreview({ subtotal, currency }: Props) {
                 </span>
               </span>
               <span className="text-xs font-semibold text-black">
-                {method.amount === 0
+                {freeShipping || method.amount === 0
                   ? "Free"
                   : `${currency} ${method.amount.toFixed(2)}`}
               </span>

@@ -45,6 +45,12 @@ enum DiscountType {
   PERCENTAGE
 }
 
+enum WheelPrizeType {
+  DISCOUNT
+  CLAIM
+  NONE
+}
+
 enum AdminRole {
   OWNER
   ADMIN
@@ -82,9 +88,52 @@ model DiscountCode {
   expiresAt     DateTime?
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
+  /// Wheel free-shipping codes zero shipping instead of the merchandise subtotal.
+  freeShipping  Boolean      @default(false)
+  /// One atomic redemption. Wheel codes are always single-use.
+  singleUse     Boolean      @default(false)
+  usedAt        DateTime?
+  /// Order that consumed a single-use code. Null until redeemed.
+  usedOrderId   String?      @unique
+  /// When set, checkout email must match this normalised address.
+  boundEmail    String?
+  wheelSpinId   String?      @unique
+  wheelSpin     WheelSpin?   @relation(fields: [wheelSpinId], references: [id], onDelete: Cascade)
 
   @@index([code])
   @@index([active])
+  @@index([usedAt])
+  @@index([boundEmail])
+}
+
+/// One spin per normalised email. Discount and free-shipping wins own a DiscountCode.
+model WheelSpin {
+  id               String         @id @default(cuid())
+  email            String         @unique
+  name             String
+  locale           String         @default("lv")
+  /// gourd | tea | off20 | off15 | off10 | shipping | none
+  prizeId          String
+  prizeType        WheelPrizeType
+  prizeLabel       String
+  productId        String?
+  product          Product?       @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productName      String?
+  rulesAcceptedAt  DateTime
+  marketingConsent Boolean        @default(false)
+  emailSentAt      DateTime?
+  claimFullName    String?
+  claimPhone       String?
+  claimParcelAddr  String?
+  claimedAt        DateTime?
+  /// sha256(ip + server salt). Abuse monitoring only.
+  ipHash           String?
+  createdAt        DateTime       @default(now())
+  discountCode     DiscountCode?
+
+  @@index([prizeId])
+  @@index([createdAt])
+  @@index([productId])
 }
 
 model BundleOffer {
@@ -223,6 +272,7 @@ model Product {
   collections   ProductInCollection[]
   reviews       Review[]
   wishlistItems WishlistItem[]
+  wheelSpins    WheelSpin[]
 
   @@index([slug])
   @@index([active])
