@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useTranslation } from "@/lib/translation-context";
 import { useCart } from "@/lib/cart-context";
 import { formatMoney } from "@/lib/money";
+import { PreorderBadge } from "@/app/components/preorder/PreorderBadge";
 
 type Props = {
   id: string;
@@ -14,6 +15,7 @@ type Props = {
   unitPrice: number;
   currency: string;
   bundleLine?: string | null;
+  preorderLabel?: string | null;
   product: {
     name: string;
     slug?: string;
@@ -22,7 +24,7 @@ type Props = {
   } | null;
 };
 
-export function CartItem({ id, quantity: initialQuantity, unitPrice, currency, bundleLine, product }: Props) {
+export function CartItem({ id, quantity: initialQuantity, unitPrice, currency, bundleLine, preorderLabel, product }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const { t } = useTranslation();
@@ -77,6 +79,7 @@ export function CartItem({ id, quantity: initialQuantity, unitPrice, currency, b
         ) : null}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+        {preorderLabel ? <PreorderBadge label={preorderLabel} /> : null}
         {href ? (
           <Link href={href} className="store-link font-display text-[28px] font-medium leading-[1.05] text-forest lg:text-[33px]">
             {name}

@@ -83,6 +83,7 @@ export async function loadAdminOrders(view: AdminOrderView, q: string) {
     items: order.items.map((item) => ({
       id: item.id,
       productName: item.product?.name ?? "Product",
+      isPreorder: item.isPreorder,
       quantity: item.quantity,
       total: Number(item.total),
     })),

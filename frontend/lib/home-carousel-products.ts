@@ -30,6 +30,7 @@ const STORE_VISIBLE: Prisma.ProductWhereInput = {
   active: true,
   archived: false,
   isDraft: false,
+  isPreorder: false,
 };
 
 function localQuantity(p: HomeCarouselProduct): number {

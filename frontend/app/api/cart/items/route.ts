@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/db";
-import { chargedUnitPrice } from "@/lib/product-price";
+import { isPreorderOrderingOpen, unitPriceForCheckout } from "@/lib/preorder-checkout";
 import { exceedsShelfStock } from "@/lib/shelf-stock";
 import { recordEvent } from "@/lib/analytics";
 import { checkRateLimit, getRateLimitKey } from "@/lib/rate-limit";
@@ -94,8 +94,19 @@ export async function POST(request: Request) {
   });
 
   const nextQuantity = (existingItem?.quantity ?? 0) + quantity;
-  if (await exceedsShelfStock(product, nextQuantity)) {
+  const unitPrice = unitPriceForCheckout(product);
+  if (product.isPreorder) {
+    if (unitPrice == null) {
+      return NextResponse.json({ error: "Price coming soon" }, { status: 400 });
+    }
+    if (!(await isPreorderOrderingOpen())) {
+      return NextResponse.json({ error: "Pre-order has ended" }, { status: 400 });
+    }
+  } else if (await exceedsShelfStock(product, nextQuantity)) {
     return NextResponse.json({ error: "Not enough stock" }, { status: 409 });
+  }
+  if (unitPrice == null) {
+    return NextResponse.json({ error: "Price coming soon" }, { status: 400 });
   }
 
   if (existingItem) {
@@ -111,7 +122,7 @@ export async function POST(request: Request) {
         cartId: cart.id,
         productId: product.id,
         quantity,
-        unitPrice: chargedUnitPrice(product.price, product.bottleDeposit),
+        unitPrice,
       },
     });
   }
@@ -123,7 +134,7 @@ export async function POST(request: Request) {
       productName: product.name,
       quantity,
       currency: product.currency,
-      value: chargedUnitPrice(product.price, product.bottleDeposit) * quantity,
+      value: (unitPrice ?? 0) * quantity,
     },
   });
   await syncRecoveryIdentityFromCart(cart.id);
@@ -147,8 +158,8 @@ export async function POST(request: Request) {
       cartItemCount,
       imageUrl: product.images[0]?.url ?? null,
       weight: product.weight,
-      price: Number(product.price),
-      unitPrice: chargedUnitPrice(product.price, product.bottleDeposit),
+      price: unitPrice,
+      unitPrice,
       currency: product.currency,
     });
   }

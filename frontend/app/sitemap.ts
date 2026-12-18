@@ -18,11 +18,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/privacy",
     "/terms",
     "/shipping-policy",
+    "/preorder",
   ];
 
   const [products] = await Promise.all([
     prisma.product.findMany({
-      where: { active: true, archived: false, isDraft: false },
+      where: { active: true, archived: false, isDraft: false, isPreorder: false },
       select: { slug: true, updatedAt: true },
     }),
   ]);

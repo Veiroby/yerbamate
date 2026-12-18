@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { chargedUnitPrice } from "@/lib/product-price";
 import { getInventoryStockBySlug, onHandFromVariants } from "@/lib/shelf-stock";
+import { campaignHasEnded, publishedPreorderPrice } from "@/lib/preorder-pricing";
+import { getPreorderCampaign, localizedProductName } from "@/lib/preorder";
 import { getCurrentUser } from "@/lib/auth";
 import { hasAdminAccess } from "@/lib/admin-access";
 import { SiteHeader } from "@/app/components/site-header";
@@ -173,14 +175,19 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
   const quantityLeft = onHandFromVariants(stockBySlug, product);
   const stockLocation = product.stockLocation ?? "instock";
-  const soldOut = quantityLeft <= 0;
+  const preorderCampaign = product.isPreorder ? await getPreorderCampaign() : null;
+  const preorderEnded = preorderCampaign ? campaignHasEnded(preorderCampaign.endsAt.getTime()) : false;
+  const preorderPrice = product.isPreorder ? publishedPreorderPrice(product) : null;
+  const preorderPurchasable = product.isPreorder && preorderPrice != null && !preorderEnded;
+  const soldOut = product.isPreorder ? false : quantityLeft <= 0;
   const stockLabel = soldOut
     ? "sold_out"
     : stockLocation === "warehouse"
       ? "get_in_5_7_days"
       : "in_stock";
   const primaryImage = product.images[0];
-  const price = Number(product.price);
+  const displayName = product.isPreorder ? localizedProductName(product, locale) : product.name;
+  const price = product.isPreorder ? (preorderPrice ?? 0) : Number(product.price);
   const bottleDeposit = product.bottleDeposit != null ? Number(product.bottleDeposit) : 0;
   const payPrice = chargedUnitPrice(price, bottleDeposit);
 
@@ -199,7 +206,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
       ? lvYerbaImageAlt(product.name, primaryImage?.altText)
       : locale === "en" && isYerbaMateCategory(product.category?.slug)
         ? enYerbaImageAlt(product.name, primaryImage?.altText)
-        : primaryImage?.altText ?? product.name;
+        : primaryImage?.altText ?? displayName;
 
   const thumbAlt = (alt: string | null | undefined) =>
     locale === "lv" && isYerbaMateCategory(product.category?.slug)
@@ -234,6 +241,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
       active: true,
       archived: false,
       isDraft: false,
+      isPreorder: false,
       id: { not: product.id },
     },
     take: 8,
@@ -274,8 +282,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
     <div className="min-h-screen bg-cream text-forest">
       <Ga4ViewItem
         itemId={product.id}
-        itemName={product.name}
-        price={payPrice}
+        itemName={displayName}
+        price={product.isPreorder ? (preorderPrice ?? 0) : payPrice}
         currency={product.currency}
         category={product.category?.slug}
       />
@@ -287,7 +295,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
           <span>{"  /  "}</span>
           <Link href={`${prefix}/products`} className="store-link">{t("product.shop")}</Link>
           <span>{"  /  "}</span>
-          <span>{product.name}</span>
+          <span>{displayName}</span>
         </nav>
 
         <div className="flex flex-col gap-[30px] lg:flex-row lg:gap-[72px]">
@@ -302,14 +310,14 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 zoom: image.zoom,
               }))}
               emptyLabel={t("product.productImage")}
-              soldOutLabel={soldOut ? t("product.soldOut") : null}
+              soldOutLabel={product.isPreorder ? (preorderEnded ? t("preorder.ended") : null) : soldOut ? t("product.soldOut") : null}
             />
           </div>
 
           <div className="flex min-w-0 flex-1 flex-col gap-[22px] lg:gap-[25px]">
             <p className="eyebrow text-forest">{(product.brand || product.category?.slug || t("landing.yerbaMate")).replace(/-/g, " ")}</p>
             <h1 className="font-display text-[50px] font-medium leading-[1.03] text-forest lg:text-[70px]">
-              {product.name}
+              {displayName}
             </h1>
             {product.origin ? (
               <p className="text-[16px] text-forest lg:text-[18px]">{product.origin}</p>
@@ -320,15 +328,25 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 : (localizedDescription ?? t("product.noDescription")).slice(0, 220)}
             </p>
             <div className="flex items-baseline gap-[18px]">
-              <p className="text-[28px] leading-[1.55] text-forest">{formatMoney(price, product.currency)}</p>
-              {product.weight ? <p className="text-[13px] text-muted">{product.weight}</p> : null}
+              <p className="text-[28px] leading-[1.55] text-forest">
+                {product.isPreorder && preorderPrice == null ? t("preorder.priceSoon") : formatMoney(price, product.currency)}
+              </p>
+              {product.isPreorder && product.soldAs === "piece" ? (
+                <p className="text-[13px] text-muted">{t("preorder.perPiece")}</p>
+              ) : product.weight ? (
+                <p className="text-[13px] text-muted">{product.weight}</p>
+              ) : null}
             </div>
             {bottleDeposit > 0 ? (
               <p className="text-[12px] text-muted">
                 + {formatMoney(bottleDeposit, product.currency)} {t("product.bottleDeposit")}
               </p>
             ) : null}
-            {!soldOut ? (
+            {product.isPreorder ? (
+              <p className="text-[12px] text-muted">
+                {preorderEnded ? t("preorder.ended") : t("preorder.badge")}
+              </p>
+            ) : !soldOut ? (
               <p className="text-[12px] text-muted">
                 {stockLabel === "in_stock" ? t("product.inStock") : t("product.getIn57Days")}
                 {stockLabel === "in_stock" && quantityLeft > 0 && quantityLeft <= 20
@@ -365,12 +383,12 @@ export default async function ProductPage({ params }: ProductPageProps) {
               </div>
             ) : null}
 
-            {!soldOut ? (
+            {(product.isPreorder ? preorderPurchasable : !soldOut) ? (
               <AddToCartForm
                 productId={product.id}
-                productName={product.name}
-                quantityLeft={quantityLeft}
-                price={payPrice}
+                productName={displayName}
+                quantityLeft={product.isPreorder ? 99 : quantityLeft}
+                price={product.isPreorder ? (preorderPrice ?? payPrice) : payPrice}
                 currency={product.currency}
               />
             ) : null}

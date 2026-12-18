@@ -22,6 +22,9 @@ import { contentAttrs } from "@/lib/content-attrs";
 import { contentHref } from "@/lib/content-href";
 import { productListingImageAlt } from "@/lib/seo-yerba";
 import { getHomeDeckProducts, type HomeCarouselProduct } from "@/lib/home-carousel-products";
+import { PreorderCarousel } from "@/app/components/preorder/PreorderCarousel";
+import { campaignHasEnded } from "@/lib/preorder-pricing";
+import { campaignIsVisible, getPreorderCampaign, listStorefrontPreorderProducts, preorderCopy } from "@/lib/preorder";
 import { getInventoryStockBySlug, storefrontOnHand } from "@/lib/shelf-stock";
 
 export const dynamic = "force-dynamic";
@@ -154,13 +157,14 @@ export default async function HomePage({ params }: Props) {
   const { locale: localeParam } = await params;
   const locale = (localeParam === "lv" || localeParam === "en" ? localeParam : "lv") as Locale;
 
-  const [user, translations, decks, stockBySlug, instagramFeed, settings] = await Promise.all([
+  const [user, translations, decks, stockBySlug, instagramFeed, settings, preorderCampaign] = await Promise.all([
     getCurrentUser(),
     getTranslations(locale),
     getHomeDeckProducts(),
     getInventoryStockBySlug(),
     readCachedInstagramFeed(),
     prisma.siteSettings.findUnique({ where: { id: "default" }, select: { homePromoProductIds: true } }),
+    getPreorderCampaign(),
   ]);
   const t = createT(translations);
   const prefix = `/${locale}`;
@@ -261,6 +265,21 @@ export default async function HomePage({ params }: Props) {
           posts={instagramFeed.posts}
           instagramUsername={getInstagramUsername()}
         />
+
+        {campaignIsVisible(preorderCampaign) ? (
+          <PreorderCarousel
+            locale={locale}
+            copy={preorderCopy(
+              t,
+              locale,
+              preorderCampaign.endsAt.getTime(),
+              locale === "en" ? preorderCampaign.shippingEstimateEn : preorderCampaign.shippingEstimateLv,
+            )}
+            products={await listStorefrontPreorderProducts(locale)}
+            endsAtMs={preorderCampaign.endsAt.getTime()}
+            initialEnded={campaignHasEnded(preorderCampaign.endsAt.getTime())}
+          />
+        ) : null}
 
         {sections.map((section) => (
           <section key={section.key} id={section.key === "yerba" ? "shop" : undefined} className="bg-cream">

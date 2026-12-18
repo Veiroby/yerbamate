@@ -1,0 +1,610 @@
+{
+  "campaign": {
+    "id": "preorder-2027-01",
+    "endsAt": "2027-01-31T23:59:59+02:00",
+    "endsAtUTC": "2027-01-31T21:59:59Z",
+    "timezone": "Europe/Riga",
+    "payment": "immediate",
+    "shippingDate": null
+  },
+  "products": [
+    {
+      "id": "pre-01",
+      "slug": "imperial-traful-negro",
+      "name": "Imperial Traful",
+      "displayName": {
+        "lv": "Imperial Traful · Melns",
+        "en": "Imperial Traful · Black"
+      },
+      "type": "gourd",
+      "color": "negro",
+      "description": {
+        "lv": "Melns krokodila raksta ādas mates trauks ar gravētu alpaka apmali Andu pakāpienu krusta rakstā un alpaka pamatni ar sudraba lodīšu kājiņām.",
+        "en": "Black crocodile-texture leather mate gourd with an engraved alpaca rim in the Andean step-cross pattern and an alpaca base on silver ball feet."
+      },
+      "material": "Cuero croco, virola de alpaca cincelada, base y pelotitas de alpaca",
+      "size": null,
+      "priceEUR": null,
+      "image": "images/imperial-traful-negro.jpg",
+      "soldAs": "item",
+      "unitsPerProduct": 1
+    },
+    {
+      "id": "pre-02",
+      "slug": "imperial-perito-moreno-negro",
+      "name": "Imperial Perito Moreno",
+      "displayName": {
+        "lv": "Imperial Perito Moreno · Melns",
+        "en": "Imperial Perito Moreno · Black"
+      },
+      "type": "gourd",
+      "color": "negro",
+      "description": {
+        "lv": "Melns gludas ādas mates trauks ar platu gravētu alpaka apmali pakāpienu krusta rakstā un ādas kājiņām.",
+        "en": "Black smooth-leather mate gourd with a wide engraved alpaca rim in the step-cross pattern and leather feet."
+      },
+      "material": "Cuero liso, virola de alpaca cincelada",
+      "size": null,
+      "priceEUR": null,
+      "image": "images/imperial-perito-moreno-negro.jpg",
+      "soldAs": "item",
+      "unitsPerProduct": 1
+    },
+    {
+      "id": "pre-03",
+      "slug": "imperial-cardiel-marron",
+      "name": "Imperial Cardiel",
+      "displayName": {
+        "lv": "Imperial Cardiel · Brūns",
+        "en": "Imperial Cardiel · Brown"
+      },
+      "type": "gourd",
+      "color": "marrón",
+      "description": {
+        "lv": "Brūns krokodila raksta ādas mates trauks ar gravētu alpaka apmali ziedu un medaljonu rakstā un ādas kājiņām.",
+        "en": "Brown crocodile-texture leather mate gourd with an engraved alpaca rim in a floral medallion pattern and leather feet."
+      },
+      "material": "Cuero croco, virola de alpaca cincelada",
+      "size": null,
+      "priceEUR": null,
+      "image": "images/imperial-cardiel-marron.jpg",
+      "soldAs": "item",
+      "unitsPerProduct": 1
+    },
+    {
+      "id": "pre-04",
+      "slug": "imperial-traful-marron",
+      "name": "Imperial Traful",
+      "displayName": {
+        "lv": "Imperial Traful · Brūns",
+        "en": "Imperial Traful · Brown"
+      },
+      "type": "gourd",
+      "color": "marrón",
+      "description": {
+        "lv": "Bordo krokodila raksta ādas mates trauks ar greznu gravētu alpaka apmali un alpaka pamatni ar sudraba lodīšu kājiņām.",
+        "en": "Burgundy crocodile-texture leather mate gourd with an ornate engraved alpaca rim and an alpaca base on silver ball feet."
+      },
+      "material": "Cuero croco, virola de alpaca cincelada, base y pelotitas de alpaca",
+      "size": null,
+      "priceEUR": null,
+      "image": "images/imperial-traful-marron.jpg",
+      "soldAs": "item",
+      "unitsPerProduct": 1
+    },
+    {
+      "id": "pre-05",
+      "slug": "imperial-cardiel-negro",
+      "name": "Imperial Cardiel",
+      "displayName": {
+        "lv": "Imperial Cardiel · Melns",
+        "en": "Imperial Cardiel · Black"
+      },
+      "type": "gourd",
+      "color": "negro",
+      "description": {
+        "lv": "Melns krokodila raksta ādas mates trauks ar platu gravētu alpaka apmali pakāpienu krusta rakstā un ādas kājiņām.",
+        "en": "Black crocodile-texture leather mate gourd with a wide engraved alpaca rim in the step-cross pattern and leather feet."
+      },
+      "material": "Cuero croco, virola de alpaca cincelada",
+      "size": null,
+      "priceEUR": null,
+      "image": "images/imperial-cardiel-negro.jpg",
+      "soldAs": "item",
+      "unitsPerProduct": 1
+    },
+    {
+      "id": "pre-06",
+      "slug": "imperial-deluxe-marron",
+      "name": "Imperial Deluxe",
+      "displayName": {
+        "lv": "Imperial Deluxe · Brūns",
+        "en": "Imperial Deluxe · Brown"
+      },
+      "type": "gourd",
+      "color": "marrón",
+      "description": {
+        "lv": "Bordo gludas ādas mates trauks no nerūsējošā tērauda ar gludu tērauda apmali, gravētu alpaka joslu ar ovāliem medaljoniem un šūtām ādas kājiņām.",
+        "en": "Burgundy smooth-leather stainless-steel mate gourd with a smooth steel rim, an engraved alpaca band with oval medallions and stitched leather feet."
+      },
+      "material": "Acero inoxidable, virola de acero lisa, cinta de alpaca, cuero liso",
+      "size": null,
+      "priceEUR": null,
+      "image": "images/imperial-deluxe-marron.jpg",
+      "soldAs": "item",
+      "unitsPerProduct": 1
+    },
+    {
+      "id": "pre-07",
+      "slug": "imperial-perito-moreno-negro-2",
+      "name": "Imperial Perito Moreno",
+      "displayName": {
+        "lv": "Imperial Perito Moreno · Melns",
+        "en": "Imperial Perito Moreno · Black"
+      },
+      "type": "gourd",
+      "color": "negro",
+      "description": {
+        "lv": "Melns ādas mates trauks ar gravētu alpaka apmali pakāpienu krusta rakstā, šūtu ādas pamatni un ādas kājiņām.",
+        "en": "Black leather mate gourd with an engraved alpaca rim in the step-cross pattern, a stitched leather base and leather feet."
+      },
+      "material": "Cuero liso, virola de alpaca cincelada",
+      "size": null,
+      "priceEUR": null,
+      "image": "images/imperial-perito-moreno-negro-2.jpg",
+      "soldAs": "item",
+      "unitsPerProduct": 1
+    },
+    {
+      "id": "pre-08",
+      "slug": "bombillon-timbo-cincelado",
+      "name": "Bombillón Timbo",
+      "displayName": {
+        "lv": "Bombillón Timbo · Gravēts",
+        "en": "Bombillón Timbo · Engraved"
+      },
+      "type": "bombilla",
+      "color": null,
+      "description": {
+        "lv": "Alpaka bombiljons ar izliektu bronzas iemutni un gravētu, pītam rakstam līdzīgu kātu.",
+        "en": "Alpaca bombilla with a curved bronze mouthpiece and an engraved, braid-like stem."
+      },
+      "material": "Alpaca 100%, pico de bronce, cincelado",
+      "size": "17 cm x 1 cm",
+      "priceEUR": null,
+      "image": "images/bombillon-timbo-cincelado.jpg",
+      "soldAs": "piece",
+      "unitsPerProduct": 1,
+      "priceUnitNote": {
+        "lv": "Cena par 1 gab.",
+        "en": "Price per piece"
+      }
+    },
+    {
+      "id": "pre-09",
+      "slug": "bombillon-timbo-liso",
+      "name": "Bombillón Timbo",
+      "displayName": {
+        "lv": "Bombillón Timbo · Gluds",
+        "en": "Bombillón Timbo · Smooth"
+      },
+      "type": "bombilla",
+      "color": null,
+      "description": {
+        "lv": "Alpaka bombiljons ar izliektu bronzas iemutni un gludu, taisnu kātu.",
+        "en": "Alpaca bombilla with a curved bronze mouthpiece and a smooth, straight stem."
+      },
+      "material": "Alpaca 100%, pico de bronce, liso",
+      "size": "17 cm x 1 cm",
+      "priceEUR": null,
+      "image": "images/bombillon-timbo-liso.jpg",
+      "soldAs": "piece",
+      "unitsPerProduct": 1,
+      "priceUnitNote": {
+        "lv": "Cena par 1 gab.",
+        "en": "Price per piece"
+      }
+    },
+    {
+      "id": "pre-10",
+      "slug": "bombillon-lapacho",
+      "name": "Bombillón Lapacho",
+      "displayName": {
+        "lv": "Bombillón Lapacho",
+        "en": "Bombillón Lapacho"
+      },
+      "type": "bombilla",
+      "color": null,
+      "description": {
+        "lv": "Roku darba alpaka bombiljons ar plakanu 'pico rey' iemutni un vītu kātu.",
+        "en": "Handcrafted alpaca bombilla with a flat 'pico rey' mouthpiece and a twisted stem."
+      },
+      "material": "Alpaca 100%, pico rey",
+      "size": "19 cm x 1 cm",
+      "priceEUR": null,
+      "image": "images/bombillon-lapacho.jpg",
+      "soldAs": "piece",
+      "unitsPerProduct": 1,
+      "priceUnitNote": {
+        "lv": "Cena par 1 gab.",
+        "en": "Price per piece"
+      }
+    },
+    {
+      "id": "pre-11",
+      "slug": "bombillon-sauce",
+      "name": "Bombillón Sauce",
+      "displayName": {
+        "lv": "Bombillón Sauce",
+        "en": "Bombillón Sauce"
+      },
+      "type": "bombilla",
+      "color": null,
+      "description": {
+        "lv": "Roku darba alpaka bombiljons ar izliektu iemutni, vītu kātu un bronzas gredzeniem un lodīti.",
+        "en": "Handcrafted alpaca bombilla with a curved mouthpiece, a twisted stem and bronze rings and bead."
+      },
+      "material": "Alpaca 100%, detalles en bronce, pico curvo",
+      "size": "19 cm x 1 cm",
+      "priceEUR": null,
+      "image": "images/bombillon-sauce.jpg",
+      "soldAs": "piece",
+      "unitsPerProduct": 1,
+      "priceUnitNote": {
+        "lv": "Cena par 1 gab.",
+        "en": "Price per piece"
+      }
+    },
+    {
+      "id": "pre-12",
+      "slug": "bombillon-quebracho",
+      "name": "Bombillón Quebracho",
+      "displayName": {
+        "lv": "Bombillón Quebracho",
+        "en": "Bombillón Quebracho"
+      },
+      "type": "bombilla",
+      "color": null,
+      "description": {
+        "lv": "Roku darba alpaka bombiljons ar plakanu bronzas iemutni, vītu kātu un bronzas gredzeniem.",
+        "en": "Handcrafted alpaca bombilla with a flat bronze mouthpiece, a twisted stem and bronze rings."
+      },
+      "material": "Alpaca 100%, detalles en bronce, recto",
+      "size": "19 cm x 1 cm",
+      "priceEUR": null,
+      "image": "images/bombillon-quebracho.jpg",
+      "soldAs": "piece",
+      "unitsPerProduct": 1,
+      "priceUnitNote": {
+        "lv": "Cena par 1 gab.",
+        "en": "Price per piece"
+      }
+    },
+    {
+      "id": "pre-13",
+      "slug": "bombillon-chanar",
+      "name": "Bombillón Chañar",
+      "displayName": {
+        "lv": "Bombillón Chañar",
+        "en": "Bombillón Chañar"
+      },
+      "type": "bombilla",
+      "color": null,
+      "description": {
+        "lv": "Roku darba alpaka bombiljons ar bronzas iemutni, pītu kātu un gravētiem bronzas gredzeniem.",
+        "en": "Handcrafted alpaca bombilla with a bronze mouthpiece, a braided stem and engraved bronze rings."
+      },
+      "material": "Alpaca 100%, detalles en bronce",
+      "size": "19 cm x 1 cm",
+      "priceEUR": null,
+      "image": "images/bombillon-chanar.jpg",
+      "soldAs": "piece",
+      "unitsPerProduct": 1,
+      "priceUnitNote": {
+        "lv": "Cena par 1 gab.",
+        "en": "Price per piece"
+      }
+    },
+    {
+      "id": "pre-14",
+      "slug": "bombillon-pehuen",
+      "name": "Bombillón Pehuén",
+      "displayName": {
+        "lv": "Bombillón Pehuén",
+        "en": "Bombillón Pehuén"
+      },
+      "type": "bombilla",
+      "color": null,
+      "description": {
+        "lv": "Roku darba alpaka bombiljons ar izliektu iemutni ar lapu gravējumu un bronzas auklas gredzenu.",
+        "en": "Handcrafted alpaca bombilla with a curved, leaf-engraved mouthpiece and a bronze rope collar."
+      },
+      "material": "Alpaca 100%, detalles en bronce, pico curvo",
+      "size": "18 cm x 1 cm",
+      "priceEUR": null,
+      "image": "images/bombillon-pehuen.jpg",
+      "soldAs": "piece",
+      "unitsPerProduct": 1,
+      "priceUnitNote": {
+        "lv": "Cena par 1 gab.",
+        "en": "Price per piece"
+      }
+    },
+    {
+      "id": "pre-15",
+      "slug": "camionero-traslasierra-marron",
+      "name": "Camionero Traslasierra",
+      "displayName": {
+        "lv": "Camionero Traslasierra · Brūns",
+        "en": "Camionero Traslasierra · Brown"
+      },
+      "type": "gourd",
+      "color": "marrón",
+      "description": {
+        "lv": "Bordo šūtas ādas mates trauks ar platu gravētu alpaka apmali ziedu rakstā.",
+        "en": "Burgundy stitched-leather mate gourd with a wide engraved alpaca rim in a floral pattern."
+      },
+      "material": "Cuero liso, virola de alpaca cincelada",
+      "size": null,
+      "priceEUR": null,
+      "image": "images/camionero-traslasierra-marron.jpg",
+      "soldAs": "item",
+      "unitsPerProduct": 1
+    },
+    {
+      "id": "pre-16",
+      "slug": "torpedo-parana-marron",
+      "name": "Torpedo Paraná",
+      "displayName": {
+        "lv": "Torpedo Paraná · Brūns",
+        "en": "Torpedo Paraná · Brown"
+      },
+      "type": "gourd",
+      "color": "marrón",
+      "description": {
+        "lv": "Brūns gludas ādas torpedo formas mates trauks ar viļņotu, gravētu alpaka apmali kalnu rakstā.",
+        "en": "Brown smooth-leather torpedo-shaped mate gourd with a wavy, engraved alpaca rim in a mountain pattern."
+      },
+      "material": "Cuero liso, virola de alpaca cincelada",
+      "size": null,
+      "priceEUR": null,
+      "image": "images/torpedo-parana-marron.jpg",
+      "soldAs": "item",
+      "unitsPerProduct": 1
+    },
+    {
+      "id": "pre-17",
+      "slug": "torpedo-iguazu-marron",
+      "name": "Torpedo Iguazú",
+      "displayName": {
+        "lv": "Torpedo Iguazú · Brūns",
+        "en": "Torpedo Iguazú · Brown"
+      },
+      "type": "gourd",
+      "color": "marrón",
+      "description": {
+        "lv": "Brūns krokodila raksta ādas torpedo formas mates trauks ar viļņotu, gravētu alpaka apmali.",
+        "en": "Brown crocodile-texture leather torpedo-shaped mate gourd with a wavy, engraved alpaca rim."
+      },
+      "material": "Cuero croco, virola de alpaca cincelada",
+      "size": null,
+      "priceEUR": null,
+      "image": "images/torpedo-iguazu-marron.jpg",
+      "soldAs": "item",
+      "unitsPerProduct": 1
+    },
+    {
+      "id": "pre-18",
+      "slug": "torpedo-iguazu-negro",
+      "name": "Torpedo Iguazú",
+      "displayName": {
+        "lv": "Torpedo Iguazú · Melns",
+        "en": "Torpedo Iguazú · Black"
+      },
+      "type": "gourd",
+      "color": "negro",
+      "description": {
+        "lv": "Melns krokodila raksta ādas torpedo formas mates trauks ar gravētu alpaka apmali lapu rakstā.",
+        "en": "Black crocodile-texture leather torpedo-shaped mate gourd with a leaf-engraved alpaca rim."
+      },
+      "material": "Cuero croco, virola de alpaca cincelada",
+      "size": null,
+      "priceEUR": null,
+      "image": "images/torpedo-iguazu-negro.jpg",
+      "soldAs": "item",
+      "unitsPerProduct": 1
+    },
+    {
+      "id": "pre-19",
+      "slug": "torpedo-parana-negro",
+      "name": "Torpedo Paraná",
+      "displayName": {
+        "lv": "Torpedo Paraná · Melns",
+        "en": "Torpedo Paraná · Black"
+      },
+      "type": "gourd",
+      "color": "negro",
+      "description": {
+        "lv": "Melns gludas ādas torpedo formas mates trauks ar viļņotu, gravētu alpaka apmali kalnu rakstā.",
+        "en": "Black smooth-leather torpedo-shaped mate gourd with a wavy, engraved alpaca rim in a mountain pattern."
+      },
+      "material": "Cuero liso, virola de alpaca cincelada",
+      "size": null,
+      "priceEUR": null,
+      "image": "images/torpedo-parana-negro.jpg",
+      "soldAs": "item",
+      "unitsPerProduct": 1
+    },
+    {
+      "id": "pre-20",
+      "slug": "imperial-perito-moreno-marron",
+      "name": "Imperial Perito Moreno",
+      "displayName": {
+        "lv": "Imperial Perito Moreno · Brūns",
+        "en": "Imperial Perito Moreno · Brown"
+      },
+      "type": "gourd",
+      "color": "marrón",
+      "description": {
+        "lv": "Brūns gludas ādas mates trauks ar platu gravētu alpaka apmali pakāpienu krusta rakstā un ādas kājiņām.",
+        "en": "Brown smooth-leather mate gourd with a wide engraved alpaca rim in the step-cross pattern and leather feet."
+      },
+      "material": "Cuero liso, virola de alpaca cincelada",
+      "size": null,
+      "priceEUR": null,
+      "image": "images/imperial-perito-moreno-marron.jpg",
+      "soldAs": "item",
+      "unitsPerProduct": 1
+    },
+    {
+      "id": "pre-21",
+      "slug": "bombillon-alerce",
+      "name": "Bombillón Alerce",
+      "displayName": {
+        "lv": "Bombillón Alerce",
+        "en": "Bombillón Alerce"
+      },
+      "type": "bombilla",
+      "color": null,
+      "description": {
+        "lv": "Roku darba alpaka bombiljons ar izliektu bronzas iemutni un pītu kātu.",
+        "en": "Handcrafted alpaca bombilla with a curved bronze mouthpiece and a braided stem."
+      },
+      "material": "Alpaca 100%, pico en bronce, pico curvo",
+      "size": "19 cm x 1 cm",
+      "priceEUR": null,
+      "image": "images/bombillon-alerce.jpg",
+      "soldAs": "piece",
+      "unitsPerProduct": 1,
+      "priceUnitNote": {
+        "lv": "Cena par 1 gab.",
+        "en": "Price per piece"
+      }
+    },
+    {
+      "id": "pre-22",
+      "slug": "bombillon-ombu",
+      "name": "Bombillón Ombú",
+      "displayName": {
+        "lv": "Bombillón Ombú",
+        "en": "Bombillón Ombú"
+      },
+      "type": "bombilla",
+      "color": null,
+      "description": {
+        "lv": "Roku darba alpaka bombiljons ar nedaudz izliektu sudraba iemutni, pītu kātu un bronzas gredzeniem.",
+        "en": "Handcrafted alpaca bombilla with a slightly curved silver mouthpiece, a braided stem and bronze rings."
+      },
+      "material": "Alpaca 100%, detalles en bronce, semicurvo",
+      "size": "16 cm x 1 cm",
+      "priceEUR": null,
+      "image": "images/bombillon-ombu.jpg",
+      "soldAs": "piece",
+      "unitsPerProduct": 1,
+      "priceUnitNote": {
+        "lv": "Cena par 1 gab.",
+        "en": "Price per piece"
+      }
+    },
+    {
+      "id": "pre-23",
+      "slug": "bombillon-lahuan",
+      "name": "Bombillón Lahuán",
+      "displayName": {
+        "lv": "Bombillón Lahuán",
+        "en": "Bombillón Lahuán"
+      },
+      "type": "bombilla",
+      "color": null,
+      "description": {
+        "lv": "Roku darba alpaka bombiljons ar plakanu bronzas iemutni un kātu, kas aptīts ar krustenisku bronzas stiepli.",
+        "en": "Handcrafted alpaca bombilla with a flat bronze mouthpiece and a stem wrapped in crossed bronze wire."
+      },
+      "material": "Alpaca 100%, pico en bronce, recto",
+      "size": "16 cm x 0,9 cm",
+      "priceEUR": null,
+      "image": "images/bombillon-lahuan.jpg",
+      "soldAs": "piece",
+      "unitsPerProduct": 1,
+      "priceUnitNote": {
+        "lv": "Cena par 1 gab.",
+        "en": "Price per piece"
+      }
+    },
+    {
+      "id": "pre-24",
+      "slug": "pico-loro-acero-clasica",
+      "name": "Pico Loro Acero Clásica",
+      "displayName": {
+        "lv": "Pico Loro Acero Clásica",
+        "en": "Pico Loro Acero Clásica"
+      },
+      "type": "bombilla",
+      "color": null,
+      "description": {
+        "lv": "Klasisks nerūsējošā tērauda bombiljons ar izliektu \"pico de loro\" iemutni.",
+        "en": "Classic stainless-steel bombilla with a curved \"pico de loro\" (parrot-beak) mouthpiece."
+      },
+      "material": "Acero inoxidable",
+      "size": "19 o 16 cm x 0,8 cm",
+      "priceEUR": null,
+      "image": "images/pico-loro-acero-clasica.jpg",
+      "soldAs": "piece",
+      "unitsPerProduct": 1,
+      "priceUnitNote": {
+        "lv": "Cena par 1 gab.",
+        "en": "Price per piece"
+      }
+    },
+    {
+      "id": "pre-25",
+      "slug": "pico-loro-acero-cincelado",
+      "name": "Pico Loro Acero Cincelado",
+      "displayName": {
+        "lv": "Pico Loro Acero Cincelado",
+        "en": "Pico Loro Acero Cincelado"
+      },
+      "type": "bombilla",
+      "color": null,
+      "description": {
+        "lv": "Nerūsējošā tērauda bombiljons ar izliektu iemutni un gravētu (kaltu) kātu.",
+        "en": "Stainless-steel bombilla with a curved mouthpiece and an engraved (chased) stem."
+      },
+      "material": "Acero inoxidable, cuerpo cincelado",
+      "size": "19 o 16 cm x 0,8 cm",
+      "priceEUR": null,
+      "image": "images/pico-loro-acero-cincelado.jpg",
+      "soldAs": "piece",
+      "unitsPerProduct": 1,
+      "priceUnitNote": {
+        "lv": "Cena par 1 gab.",
+        "en": "Price per piece"
+      }
+    },
+    {
+      "id": "pre-26",
+      "slug": "pico-loro-pico-dorado",
+      "name": "Pico Loro con Pico Dorado",
+      "displayName": {
+        "lv": "Pico Loro con Pico Dorado",
+        "en": "Pico Loro con Pico Dorado"
+      },
+      "type": "bombilla",
+      "color": null,
+      "description": {
+        "lv": "Nerūsējošā tērauda bombiljons ar izliektu bronzas (zelta tonī) iemutni.",
+        "en": "Stainless-steel bombilla with a curved bronze (gold-tone) mouthpiece."
+      },
+      "material": "Acero inoxidable, pico de loro de bronce",
+      "size": "19 cm x 0,8 cm",
+      "priceEUR": null,
+      "image": "images/pico-loro-pico-dorado.jpg",
+      "soldAs": "piece",
+      "unitsPerProduct": 1,
+      "priceUnitNote": {
+        "lv": "Cena par 1 gab.",
+        "en": "Price per piece"
+      }
+    }
+  ]
+}

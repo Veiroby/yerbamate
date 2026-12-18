@@ -48,6 +48,7 @@ export default async function AccessoriesPage({ params }: Props) {
         active: true,
         archived: false,
         isDraft: false,
+        isPreorder: false,
         category: { slug: { in: categorySlugs } },
       },
       orderBy: { createdAt: "desc" },

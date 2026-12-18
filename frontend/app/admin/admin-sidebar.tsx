@@ -137,6 +137,7 @@ const navGroups = [
     label: "Sales channels",
     items: [
       { href: "/admin/products", label: "Products", icon: IconPackage },
+      { href: "/admin/preorders", label: "Pre-orders", icon: IconPackage },
       { href: "/admin/categories", label: "Categories", icon: IconTag },
       { href: "/admin/collections", label: "Collections", icon: IconFolder },
       { href: "/admin/orders", label: "Orders", icon: IconShoppingCart },

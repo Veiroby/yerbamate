@@ -28,6 +28,7 @@ export async function GET(request: Request) {
     active: true,
     archived: false,
     isDraft: false,
+    isPreorder: false,
   };
 
   if (q) {

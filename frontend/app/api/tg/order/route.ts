@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { chargedUnitPrice } from "@/lib/product-price";
+import { checkoutLineName, isPreorderOrderingOpen, unitPriceForCheckout } from "@/lib/preorder-checkout";
 import { exceedsShelfStock } from "@/lib/shelf-stock";
 import { allocateNextInvoiceOrderNumber } from "@/lib/invoice-number";
 import { fireTelegramOrderNotify } from "@/lib/telegram-order-notify-fire";
@@ -178,12 +178,14 @@ export async function POST(request: Request) {
   }
 
   const byId = new Map(products.map((p) => [p.id, p]));
+  const preorderOpen = await isPreorderOrderingOpen();
   const validated: Array<{
     productId: string;
     quantity: number;
     unitPrice: number;
     name: string;
     currency: string;
+    isPreorder: boolean;
   }> = [];
 
   for (const item of parsedItems) {
@@ -191,7 +193,15 @@ export async function POST(request: Request) {
     if (!product) {
       return NextResponse.json({ error: "Product not found" }, { status: 400 });
     }
-    if (await exceedsShelfStock(product, item.quantity)) {
+    const unitPrice = unitPriceForCheckout(product);
+    if (product.isPreorder) {
+      if (unitPrice == null) {
+        return NextResponse.json({ error: "Price coming soon" }, { status: 400 });
+      }
+      if (!preorderOpen) {
+        return NextResponse.json({ error: "Pre-order has ended" }, { status: 400 });
+      }
+    } else if (await exceedsShelfStock(product, item.quantity)) {
       return NextResponse.json(
         { error: `Not enough stock for ${product.name}` },
         { status: 400 },
@@ -200,9 +210,10 @@ export async function POST(request: Request) {
     validated.push({
       productId: product.id,
       quantity: item.quantity,
-      unitPrice: chargedUnitPrice(product.price, product.bottleDeposit),
-      name: product.name,
+      unitPrice: unitPrice ?? 0,
+      name: checkoutLineName(product.name, product.isPreorder, "lv"),
       currency: product.currency || "EUR",
+      isPreorder: product.isPreorder,
     });
   }
 
@@ -288,6 +299,7 @@ export async function POST(request: Request) {
           quantity: item.quantity,
           unitPrice: item.unitPrice,
           total: Math.round(item.unitPrice * item.quantity * 100) / 100,
+          isPreorder: item.isPreorder,
         })),
       },
     },

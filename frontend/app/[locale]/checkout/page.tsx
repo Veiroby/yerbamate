@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { PreorderBadge } from "@/app/components/preorder/PreorderBadge";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
@@ -215,6 +216,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
                           ) : null}
                         </div>
                         <div className="min-w-0">
+                          {item.product?.isPreorder ? <PreorderBadge label={t("preorder.badge")} /> : null}
                           <p className="font-display text-[24px] font-medium leading-[1.15] text-forest lg:text-[26px]">
                             {item.product?.name ?? t("common.product")}
                           </p>

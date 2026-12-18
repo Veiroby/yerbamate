@@ -10,6 +10,7 @@ import { BrandLockup } from "@/app/components/storefront/brand-lockup";
 import { categoryHref, categoryLabel, NAV_CATEGORY_LIMIT, useCategoryNav } from "@/app/components/storefront/category-nav";
 import { RegionSwitcher } from "@/app/components/store-region/store-region";
 import { contentAttrs } from "@/lib/content-attrs";
+import { usePreorderNavVisible } from "@/app/components/preorder-nav";
 
 type SiteHeaderProps = {
   user: { isAdmin: boolean } | null;
@@ -21,6 +22,7 @@ export function SiteHeader({ user, locale }: SiteHeaderProps) {
   const { itemCount } = useCart();
   const { t, translations } = useTranslation();
   const categories = useCategoryNav().slice(0, NAV_CATEGORY_LIMIT);
+  const showPreorder = usePreorderNavVisible();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const prefix = `/${locale}`;
@@ -47,6 +49,8 @@ export function SiteHeader({ user, locale }: SiteHeaderProps) {
   }, []);
 
   const bagLabel = t("design.bag", { count: itemCount });
+  const preorderHref = `${prefix}/preorder`;
+  const preorderActive = pathname === preorderHref || pathname.startsWith(`${preorderHref}/`);
 
   return (
     <header className="bg-cream text-forest">
@@ -93,6 +97,15 @@ export function SiteHeader({ user, locale }: SiteHeaderProps) {
                   {categoryLabel(category, t)}
                 </Link>
               ))}
+              {showPreorder ? (
+                <Link
+                  href={preorderHref}
+                  className={`store-link nav-preorder${preorderActive ? " is-active" : ""}`}
+                  aria-current={preorderActive ? "page" : undefined}
+                >
+                  {t("preorder.nav")}
+                </Link>
+              ) : null}
             </nav>
           </div>
 
@@ -129,6 +142,15 @@ export function SiteHeader({ user, locale }: SiteHeaderProps) {
                 {categoryLabel(category, t)}
               </Link>
             ))}
+            {showPreorder ? (
+              <Link
+                href={preorderHref}
+                className={`store-link nav-preorder min-h-11 py-2 text-[16px]${preorderActive ? " is-active" : ""}`}
+                aria-current={preorderActive ? "page" : undefined}
+              >
+                {t("preorder.nav")}
+              </Link>
+            ) : null}
             <RegionSwitcher variant="menu" onOpen={() => setMenuOpen(false)} />
           </nav>
         </div>

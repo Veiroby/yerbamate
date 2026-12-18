@@ -41,6 +41,7 @@ export default async function AdminProductsPage({
     prisma.product.findMany({
       where: {
         archived: archivedView,
+        isPreorder: false,
         ...(query
           ? {
               OR: [
