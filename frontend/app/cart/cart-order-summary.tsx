@@ -27,6 +27,7 @@ export function CartOrderSummary({ subtotal, currency, showReminder, bundleSavin
     type: string;
     value: number;
     discountAmount: number;
+    freeShipping?: boolean;
   } | null>(null);
 
   const discountAmount = appliedDiscount?.discountAmount ?? 0;
@@ -46,14 +47,24 @@ export function CartOrderSummary({ subtotal, currency, showReminder, bundleSavin
             <dd>-{formatMoney(bundleSavings, currency)}</dd>
           </div>
         )}
-        {appliedDiscount && (
+        {appliedDiscount && !appliedDiscount.freeShipping && (
           <div className="flex justify-between text-terracotta">
             <dt>{t("cart.discountCode", { code: appliedDiscount.code })}</dt>
             <dd>-{formatMoney(discountAmount, currency)}</dd>
           </div>
         )}
+        {appliedDiscount?.freeShipping && (
+          <div className="flex justify-between text-terracotta">
+            <dt>{t("cart.freeShippingCode", { code: appliedDiscount.code })}</dt>
+            <dd>{formatMoney(0, currency)}</dd>
+          </div>
+        )}
         <div className="border-t border-border-divider pt-3">
-          <CartShippingPreview subtotal={discountedSubtotal} currency={currency} />
+          <CartShippingPreview
+            subtotal={discountedSubtotal}
+            currency={currency}
+            freeShipping={Boolean(appliedDiscount?.freeShipping)}
+          />
         </div>
         <div className="flex justify-between border-t border-border-divider pt-5 text-[20px] text-forest lg:text-[22px]">
           <dt>{t("checkout.estimatedTotal")}</dt>

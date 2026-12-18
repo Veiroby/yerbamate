@@ -13,6 +13,7 @@ type DiscountCode = {
   active: boolean;
   expiresAt: string | null;
   createdAt: string;
+  freeShipping?: boolean;
 };
 
 type BundleOffer = {
@@ -382,7 +383,9 @@ export default function AdminDiscountsPage() {
                         {discount.code}
                       </td>
                       <td className="py-3">
-                        {discount.type === "PERCENTAGE"
+                        {discount.freeShipping
+                          ? "Free shipping"
+                          : discount.type === "PERCENTAGE"
                           ? `${parseFloat(discount.value)}%`
                           : `EUR ${parseFloat(discount.value).toFixed(2)}`}
                       </td>

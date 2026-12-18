@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { commitCheckoutOrder, decideCheckoutDiscount } from "@/lib/discount-redemption";
 import { checkoutLineName, isPreorderOrderingOpen, unitPriceForCheckout } from "@/lib/preorder-checkout";
 import { exceedsShelfStock } from "@/lib/shelf-stock";
 import { recordEvent } from "@/lib/analytics";
@@ -194,29 +195,27 @@ export async function POST(request: Request) {
     return sum + item.unitPrice * item.quantity;
   }, 0);
 
-  let discountCode: string | null = null;
-  let discountAmount: number | null = null;
-
-  if (discountCodeInput) {
-    const discount = await prisma.discountCode.findUnique({
-      where: { code: discountCodeInput.toUpperCase() },
-    });
-
-    if (discount && discount.active) {
-      const isExpired = discount.expiresAt && new Date(discount.expiresAt) < new Date();
-      const isMaxUsed = discount.maxUses && discount.usedCount >= discount.maxUses;
-      const meetsMinOrder = !discount.minOrderValue || subtotal >= Number(discount.minOrderValue);
-
-      if (!isExpired && !isMaxUsed && meetsMinOrder) {
-        discountCode = discount.code;
-        if (discount.type === "PERCENTAGE") {
-          discountAmount = Math.round((subtotal * Number(discount.value)) / 100 * 100) / 100;
-        } else {
-          discountAmount = Math.min(Number(discount.value), subtotal);
-        }
-      }
-    }
+  const discountDecision = await decideCheckoutDiscount({
+    code: discountCodeInput,
+    lines: validatedItems.map((item) => ({
+      unitPrice: item.unitPrice,
+      quantity: item.quantity,
+      isPreorder: item.isPreorder,
+    })),
+    subtotal,
+    orderEmail: email,
+    locale,
+  });
+  if (discountDecision.action === "reject") {
+    return NextResponse.json(
+      { error: discountDecision.error },
+      { status: discountDecision.status },
+    );
   }
+  const discountCode = discountDecision.action === "apply" ? discountDecision.code : null;
+  const discountAmount = discountDecision.action === "apply" ? discountDecision.discountAmount : null;
+  const freeShipping = discountDecision.action === "apply" && discountDecision.freeShipping;
+  const discountClaim = discountDecision.action === "apply" ? discountDecision.claim : null;
 
   const globalBundles = await prisma.bundleOffer.findMany({
     where: { active: true, productId: null },
@@ -267,7 +266,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const shippingAmount = shipping.amount ?? 0;
+  const shippingAmount = freeShipping ? 0 : (shipping.amount ?? 0);
   const tax = 0;
 
   const total = Math.max(0, subtotal - bundleSavings - (discountAmount ?? 0)) + shippingAmount + tax;
@@ -339,9 +338,11 @@ export async function POST(request: Request) {
     shippingMethodName: isLocalPickup ? "Local pickup" : shipping.option?.name,
   } as typeof shippingAddress;
 
-  const order = await prisma.order.create({
+  const orderNumber = await allocateNextInvoiceOrderNumber();
+  const committed = await commitCheckoutOrder(discountClaim, locale, (tx) =>
+    tx.order.create({
     data: {
-      orderNumber: await allocateNextInvoiceOrderNumber(),
+      orderNumber,
       email,
       locale: locale === "en" ? "en" : "lv",
       sessionId,
@@ -375,17 +376,15 @@ export async function POST(request: Request) {
     include: {
       items: { include: { product: true } },
     },
-  });
+  }),
+  );
+  if (!committed.ok) {
+    return NextResponse.json({ error: committed.error }, { status: committed.status });
+  }
+  const order = committed.order;
   fireTelegramOrderNotify(order);
   void syncOrderToAdmin(order.id);
   await markRecoveryForOrderConversion(sessionId, email.trim().toLowerCase());
-
-  if (discountCode) {
-    await prisma.discountCode.update({
-      where: { code: discountCode },
-      data: { usedCount: { increment: 1 } },
-    });
-  }
 
   await recordEvent("begin_checkout", {
     sessionId,

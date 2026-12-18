@@ -1,0 +1,22 @@
+{
+  "wheel_prize_discount": {
+    "lv": {
+      "subject": "Tavs YerbaTea laimests: {{prizeLabel}}",
+      "preheader": "Apsveicam! Tavs personīgais vienreizējās lietošanas kods ir šajā e-pastā."
+    },
+    "en": {
+      "subject": "Your YerbaTea prize: {{prizeLabel}}",
+      "preheader": "Congratulations! Your personal single-use code is in this email."
+    }
+  },
+  "wheel_prize_claim": {
+    "lv": {
+      "subject": "Apsveicam! Tavs YerbaTea laimests: {{productName}}",
+      "preheader": "Apsveicam! Uzzini, kā saņemt savu balvu — {{productName}}."
+    },
+    "en": {
+      "subject": "Congratulations! Your YerbaTea prize: {{productName}}",
+      "preheader": "Congratulations! Here is how to claim your prize — {{productName}}."
+    }
+  }
+}

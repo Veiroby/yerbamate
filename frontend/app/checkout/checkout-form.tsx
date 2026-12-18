@@ -26,6 +26,8 @@ type Props = {
   discountCode?: string | null;
   bundleSavings?: number;
   discountAmount?: number;
+  /** Wheel free-shipping code: quoted methods stay selectable, the charge is zero. */
+  freeShipping?: boolean;
   initialShippingAmount?: number;
   maksekeskusAvailable?: boolean;
   /** When set (e.g. "lv" | "en"), success/cancel redirects use /[locale]/checkout/... */
@@ -68,6 +70,7 @@ export function CheckoutForm({
   discountCode,
   bundleSavings = 0,
   discountAmount = 0,
+  freeShipping = false,
   initialShippingAmount = 0,
   maksekeskusAvailable,
   locale,
@@ -509,6 +512,7 @@ export function CheckoutForm({
               locale={locale === "lv" || locale === "en" ? locale : undefined}
               onShippingMethodChange={setShippingMethod}
               onShippingCostChange={setShippingAmount}
+              freeShipping={freeShipping}
               showSectionHeading={false}
             />
           </div>

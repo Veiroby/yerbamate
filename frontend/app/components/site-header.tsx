@@ -113,6 +113,9 @@ export function SiteHeader({ user, locale }: SiteHeaderProps) {
 
           <div className="flex min-h-11 flex-1 items-center justify-end gap-4 text-[13px] leading-[1.5] lg:gap-[26px]">
             <RegionSwitcher />
+            <Link href={`${prefix}/spin`} className="store-link hidden whitespace-nowrap lg:inline">
+              {t("nav.spin")}
+            </Link>
             <Link
               href={`${prefix}/search`}
               className="store-link hidden lg:inline"
@@ -151,6 +154,9 @@ export function SiteHeader({ user, locale }: SiteHeaderProps) {
                 {t("preorder.nav")}
               </Link>
             ) : null}
+            <Link href={`${prefix}/spin`} className="store-link min-h-11 py-2 text-[16px]">
+              {t("nav.spin")}
+            </Link>
             <RegionSwitcher variant="menu" onOpen={() => setMenuOpen(false)} />
           </nav>
         </div>
