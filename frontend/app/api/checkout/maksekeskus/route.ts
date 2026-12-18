@@ -229,7 +229,8 @@ export async function POST(request: Request) {
     validatedItems.map((item) => ({
       quantity: item.quantity,
       unitPrice: item.unitPrice,
-      product: { bundleOffers: item.bundleOffers },
+      isPreorder: item.isPreorder,
+      product: { bundleOffers: item.bundleOffers, isPreorder: item.isPreorder },
     })),
     globalBundles,
   );

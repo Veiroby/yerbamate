@@ -61,7 +61,7 @@ export default async function SpinPage({ params }: Props) {
           : "Kodu var izmantot viens pasūtījums.",
         WHEEL_CODES_APPLY_TO_PREORDER
           ? "Kods attiecas arī uz priekšpasūtījuma precēm."
-          : "Kods attiecas uz noliktavā esošām precēm, nevis tikai uz priekšpasūtījumu.",
+          : "Kods attiecas uz noliktavā esošām precēm, nevis uz priekšpasūtījuma precēm.",
         "Bezmaksas mate trauku vai tēju saņemsi, atbildot uz e-pastu ar vārdu, uzvārdu, tālruni un pakomāta adresi.",
         "Ja izvēlētā balva vairs nav noliktavā, tās vietā piešķiram bezmaksas tēju vai 20% atlaidi.",
       ]
@@ -73,7 +73,7 @@ export default async function SpinPage({ params }: Props) {
           : "One order can use the code.",
         WHEEL_CODES_APPLY_TO_PREORDER
           ? "The code also applies to pre-order items."
-          : "The code applies to in-stock items, not to a pre-order-only basket.",
+          : "The code applies to in-stock items, not to pre-order items.",
         "To receive a free gourd or tea, reply to the prize email with your full name, phone number and parcel locker address.",
         "If the drawn prize is no longer in stock, it becomes a free tea or 20% off.",
       ];

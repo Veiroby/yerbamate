@@ -7,7 +7,7 @@
 export const WHEEL_CODE_VALID_DAYS = 14;
 
 /**
- * When false, a wheel code discounts only regular in-stock lines.
+ * When false, every checkout discount prices only regular in-stock lines.
  * A cart that contains only pre-order items cannot use the code.
  * Free shipping is withheld on a pre-order-only cart. On a mixed cart it
  * still covers the whole shipment, because shipping is not split per line.

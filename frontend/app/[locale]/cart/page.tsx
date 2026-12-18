@@ -77,9 +77,11 @@ export default async function CartPage({ params }: Props) {
     items.map((item) => ({
       quantity: item.quantity,
       unitPrice: item.unitPrice,
+      isPreorder: Boolean(item.product?.isPreorder),
       product: item.product
         ? {
             id: item.product.id,
+            isPreorder: item.product.isPreorder,
             bundleOffers: item.product.bundleOffers.map((b) => ({
               minQuantity: b.minQuantity,
               discountPercent: b.discountPercent,

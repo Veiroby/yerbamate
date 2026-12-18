@@ -12,7 +12,8 @@ export function calculateBundleSavings(
   items: Array<{
     quantity: number;
     unitPrice: unknown;
-    product: { bundleOffers: BundleRule[] } | null;
+    isPreorder?: boolean;
+    product: { bundleOffers: BundleRule[]; isPreorder?: boolean } | null;
   }>,
   globalBundles: BundleRule[],
 ): number {
@@ -20,6 +21,7 @@ export function calculateBundleSavings(
 
   for (const item of items) {
     if (!item.product) continue;
+    if (item.isPreorder || item.product.isPreorder) continue;
     const price = Number(item.unitPrice);
     const qty = item.quantity;
     const lineTotal = price * qty;

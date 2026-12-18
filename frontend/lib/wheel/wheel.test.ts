@@ -231,7 +231,7 @@ describe("discount quotes", () => {
     if (mismatch.kind === "reject") expect(mismatch.message).toMatch(/email/i);
   });
 
-  it("leaves a legacy code as a skip when it is expired, and still prices the full subtotal", () => {
+  it("leaves a legacy code as a skip when it is expired, and still skips pre-order lines", () => {
     const legacy = code({
       singleUse: false,
       freeShipping: false,
@@ -246,7 +246,14 @@ describe("discount quotes", () => {
       locale: "en",
     });
     expect(applied.kind).toBe("applied");
-    if (applied.kind === "applied") expect(applied.discountAmount).toBe(3);
+    if (applied.kind === "applied") expect(applied.discountAmount).toBe(1);
+
+    const preorderOnly = quoteDiscountRecord(legacy, {
+      subtotal: 40,
+      lines: [{ unitPrice: 40, quantity: 1, isPreorder: true }],
+      locale: "en",
+    });
+    expect(preorderOnly.kind).toBe("reject");
 
     const expired = quoteDiscountRecord(
       { ...legacy, expiresAt: new Date("2000-01-01") },

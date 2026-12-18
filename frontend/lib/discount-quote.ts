@@ -153,12 +153,15 @@ export function quoteDiscountRecord(
 
   const applyToPreorder = input.applyToPreorder ?? WHEEL_CODES_APPLY_TO_PREORDER;
   const lines = input.lines ?? [];
-  const restrictLines = strict && !applyToPreorder && lines.length > 0;
-  const eligible = restrictLines
+  const excludePreorder = !applyToPreorder && lines.length > 0;
+  const eligible = excludePreorder
     ? lineSubtotal(lines, (line) => !line.isPreorder)
     : input.subtotal;
 
-  if (restrictLines && eligible <= 0) return fail("preorder");
+  if (excludePreorder && eligible <= 0) {
+    const text = message("preorder", locale);
+    return { kind: "reject", reason: "preorder", message: text };
+  }
 
   if (discount.freeShipping) {
     return {

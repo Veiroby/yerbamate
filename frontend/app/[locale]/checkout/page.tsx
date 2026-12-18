@@ -73,8 +73,10 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
     items.map((item) => ({
       quantity: item.quantity,
       unitPrice: item.unitPrice,
+      isPreorder: Boolean(item.product?.isPreorder),
       product: item.product
         ? {
+            isPreorder: item.product.isPreorder,
             bundleOffers: item.product.bundleOffers.map((b) => ({
               minQuantity: b.minQuantity,
               discountPercent: b.discountPercent,
