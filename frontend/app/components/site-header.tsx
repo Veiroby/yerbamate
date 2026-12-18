@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { useCart } from "@/lib/cart-context";
 import { useTranslation } from "@/lib/translation-context";
 import type { Locale } from "@/lib/locale";
@@ -11,6 +11,7 @@ import { categoryHref, categoryLabel, NAV_CATEGORY_LIMIT, useCategoryNav } from 
 import { RegionSwitcher } from "@/app/components/store-region/store-region";
 import { contentAttrs } from "@/lib/content-attrs";
 import { usePreorderNavVisible } from "@/app/components/preorder-nav";
+import { useSpinToWinPopup } from "@/components/spin-to-win/SpinToWinPopup";
 
 type SiteHeaderProps = {
   user: { isAdmin: boolean } | null;
@@ -24,14 +25,16 @@ export function SiteHeader({ user, locale }: SiteHeaderProps) {
   const categories = useCategoryNav().slice(0, NAV_CATEGORY_LIMIT);
   const showPreorder = usePreorderNavVisible();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuPath, setMenuPath] = useState(pathname);
+  const spinPopup = useSpinToWinPopup();
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setMenuOpen(false);
+  }
 
   const prefix = `/${locale}`;
   const isHome = pathname === prefix || pathname === `${prefix}/`;
   const isCheckout = /\/checkout\/?$/.test(pathname);
-
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [pathname]);
 
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "";
@@ -49,6 +52,14 @@ export function SiteHeader({ user, locale }: SiteHeaderProps) {
   }, []);
 
   const bagLabel = t("design.bag", { count: itemCount });
+
+  const onSpinClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!spinPopup) return;
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    setMenuOpen(false);
+    spinPopup.open();
+  };
   const preorderHref = `${prefix}/preorder`;
   const preorderActive = pathname === preorderHref || pathname.startsWith(`${preorderHref}/`);
 
@@ -113,7 +124,7 @@ export function SiteHeader({ user, locale }: SiteHeaderProps) {
 
           <div className="flex min-h-11 flex-1 items-center justify-end gap-4 text-[13px] leading-[1.5] lg:gap-[26px]">
             <RegionSwitcher />
-            <Link href={`${prefix}/spin`} className="store-link hidden whitespace-nowrap lg:inline">
+            <Link href={`${prefix}/spin`} className="store-link hidden whitespace-nowrap lg:inline" aria-haspopup="dialog" data-spin-trigger={spinPopup ? "ready" : "missing"} onClick={onSpinClick}>
               {t("nav.spin")}
             </Link>
             <Link
@@ -154,7 +165,7 @@ export function SiteHeader({ user, locale }: SiteHeaderProps) {
                 {t("preorder.nav")}
               </Link>
             ) : null}
-            <Link href={`${prefix}/spin`} className="store-link min-h-11 py-2 text-[16px]">
+            <Link href={`${prefix}/spin`} className="store-link min-h-11 py-2 text-[16px]" aria-haspopup="dialog" data-spin-trigger={spinPopup ? "ready" : "missing"} onClick={onSpinClick}>
               {t("nav.spin")}
             </Link>
             <RegionSwitcher variant="menu" onOpen={() => setMenuOpen(false)} />

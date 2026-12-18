@@ -18,6 +18,8 @@ export interface SpinToWinGameProps {
   shopHref?: string;
   privacyHref?: string;
   rulesHref?: string;
+  /** Fired once the server has recorded this email's spin (win, no prize, or already played). */
+  onSpinRecorded?: () => void;
 }
 
 export interface WonProduct {
@@ -140,8 +142,9 @@ function ProductGrid({ pool, products }: { pool: PoolName; products: PoolProduct
 
 const EMPTY_POOLS: Record<PoolName, PoolProduct[]> = { gourds: [], teas: [] };
 
-export default function SpinToWinGame({ lang, variant = "page", showPrizeList = true, pools = EMPTY_POOLS, shopHref = "/", privacyHref = "/privacy", rulesHref = "/spin-rules" }: SpinToWinGameProps) {
+export default function SpinToWinGame({ lang, variant = "page", showPrizeList = true, pools = EMPTY_POOLS, shopHref = "/", privacyHref = "/privacy", rulesHref = "/spin-rules", onSpinRecorded }: SpinToWinGameProps) {
   const t = T[lang];
+  const fieldId = (suffix: string) => (variant === "modal" ? `stw-modal-${suffix}` : `stw-${suffix}`);
   const [companyWebsite, setCompanyWebsite] = useState("");
   const [phase, setPhase] = useState<Phase>("form");
   const [name, setName] = useState("");
@@ -185,6 +188,7 @@ export default function SpinToWinGame({ lang, variant = "page", showPrizeList = 
       });
       const data = (await res.json()) as SpinResponse;
       if (data.status === "error") throw new Error(data.error);
+      if (data.status === "ok" || data.status === "already_spun") onSpinRecorded?.();
       setResult(data);
       const slice = typeof data.sliceIndex === "number" ? data.sliceIndex : sliceIndexOf(data.prizeId);
       setTarget(slice);
@@ -228,7 +232,7 @@ export default function SpinToWinGame({ lang, variant = "page", showPrizeList = 
   );
 
   return (
-    <section className={"stw stw--" + variant} aria-labelledby="stw-title">
+    <section className={"stw stw--" + variant} aria-labelledby={fieldId("title")}>
       <div className="stw-grid">
         <div className="stw-wheel-col">
           <p className="stw-eyebrow stw-eyebrow--light">{t.eyebrow}</p>
@@ -241,21 +245,21 @@ export default function SpinToWinGame({ lang, variant = "page", showPrizeList = 
         <div className="stw-panel-col">
           {(phase === "form" || phase === "spinning") && (
             <div className="stw-panel">
-              <h2 className="stw-title" id="stw-title">{t.title}</h2>
+              <h2 className="stw-title" id={fieldId("title")}>{t.title}</h2>
               <p className="stw-lead">{t.lead}</p>
               <form onSubmit={onSubmit} noValidate>
                 <div className="stw-hp" aria-hidden="true">
-                  <label htmlFor="stw-company">Company</label>
-                  <input id="stw-company" type="text" tabIndex={-1} autoComplete="off" value={companyWebsite} onChange={(e) => setCompanyWebsite(e.target.value)} />
+                  <label htmlFor={fieldId("company")}>Company</label>
+                  <input id={fieldId("company")} type="text" tabIndex={-1} autoComplete="off" value={companyWebsite} onChange={(e) => setCompanyWebsite(e.target.value)} />
                 </div>
                 <div className="stw-field">
-                  <label htmlFor="stw-name">{t.nameLabel}</label>
-                  <input id="stw-name" type="text" autoComplete="given-name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} aria-invalid={!!errors.name} required />
+                  <label htmlFor={fieldId("name")}>{t.nameLabel}</label>
+                  <input id={fieldId("name")} type="text" autoComplete="given-name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} aria-invalid={!!errors.name} required />
                   {errors.name && <p className="stw-err">{errors.name}</p>}
                 </div>
                 <div className="stw-field">
-                  <label htmlFor="stw-email">{t.emailLabel}</label>
-                  <input id="stw-email" type="email" autoComplete="email" inputMode="email" maxLength={160} value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!errors.email} required />
+                  <label htmlFor={fieldId("email")}>{t.emailLabel}</label>
+                  <input id={fieldId("email")} type="email" autoComplete="email" inputMode="email" maxLength={160} value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!errors.email} required />
                   {errors.email && <p className="stw-err">{errors.email}</p>}
                 </div>
                 <label className="stw-check">
@@ -281,7 +285,7 @@ export default function SpinToWinGame({ lang, variant = "page", showPrizeList = 
           {phase === "result" && revealed?.status === "ok" && revealed.prizeType === "discount" && (
             <div className="stw-panel stw-reveal" aria-live="polite">
               <p className="stw-eyebrow">{t.wonEyebrow}</p>
-              <h2 className="stw-title">{t.wonTitle}</h2>
+              <h2 className="stw-title" id={fieldId("title")}>{t.wonTitle}</h2>
               <p className="stw-prize">{revealed.prizeLabel}</p>
               {revealed.discountCode && codeBox(revealed.discountCode)}
               <p className="stw-note">{revealed.emailSent ? <>{t.codeNote} <strong>{email.trim()}</strong>{t.codeNoteEnd}</> : t.codeNoteNoMail}</p>
@@ -293,7 +297,7 @@ export default function SpinToWinGame({ lang, variant = "page", showPrizeList = 
           {phase === "result" && revealed?.status === "ok" && revealed.prizeType === "claim" && (
             <div className="stw-panel stw-reveal" aria-live="polite">
               <p className="stw-eyebrow">{outcome?.grand ? t.grandEyebrow : t.wonEyebrow}</p>
-              <h2 className="stw-title">{t.wonTitle}</h2>
+              <h2 className="stw-title" id={fieldId("title")}>{t.wonTitle}</h2>
               <div className="stw-product-win">
                 {revealed.product?.image && (
                   <div className="stw-product-thumb">
@@ -319,7 +323,7 @@ export default function SpinToWinGame({ lang, variant = "page", showPrizeList = 
           {phase === "result" && revealed?.status === "ok" && revealed.prizeType === "none" && (
             <div className="stw-panel stw-reveal" aria-live="polite">
               <p className="stw-eyebrow">{t.noneEyebrow}</p>
-              <h2 className="stw-title">{t.noneTitle}</h2>
+              <h2 className="stw-title" id={fieldId("title")}>{t.noneTitle}</h2>
               <p className="stw-lead">{t.noneLead(revealed.prizeLabel)}</p>
               <a className="stw-btn stw-btn--primary" href={shopHref}>{t.shop}</a>
             </div>
@@ -328,7 +332,7 @@ export default function SpinToWinGame({ lang, variant = "page", showPrizeList = 
           {phase === "already" && revealed?.status === "already_spun" && (
             <div className="stw-panel stw-reveal" aria-live="polite">
               <p className="stw-eyebrow">{t.alreadyEyebrow}</p>
-              <h2 className="stw-title">{t.alreadyTitle}</h2>
+              <h2 className="stw-title" id={fieldId("title")}>{t.alreadyTitle}</h2>
               <p className="stw-lead">
                 {revealed.prizeType === "none" ? t.alreadyNone : (
                   <>{t.alreadyWon} <strong>{revealed.prizeLabel}{revealed.product ? ": " + revealed.product.name : ""}</strong> {t.alreadyWonEnd} <strong>{email.trim()}</strong>.</>
