@@ -3,9 +3,10 @@
 import { useMemo, useState } from "react";
 import type { Locale } from "@/lib/locale";
 import type { PreorderCardModel, PreorderCopy } from "@/lib/preorder-pricing";
-import { Countdown, usePreorderEnded } from "./Countdown";
+import { usePreorderEnded } from "./Countdown";
 import "./preorder.css";
 import { PreorderCard } from "./PreorderCard";
+import { PreorderOfferPanel } from "./PreorderCarousel";
 
 export type PreorderFilter = "all" | "gourd" | "bombilla";
 
@@ -30,6 +31,7 @@ export function PreorderPageClient({
     () => products.filter((product) => filter === "all" || product.type === filter),
     [filter, products],
   );
+  const indexById = useMemo(() => new Map(products.map((product, index) => [product.id, index])), [products]);
   const count = (next: PreorderFilter) => products.filter((product) => next === "all" || product.type === next).length;
   const tabs: [PreorderFilter, string][] = [
     ["all", copy.all],
@@ -39,62 +41,84 @@ export function PreorderPageClient({
 
   return (
     <div className="ym-preorder">
-      <section className="po-hero">
-        <div className="container po-hero-grid">
-          <div>
-            <p className="eyebrow">{copy.heroEyebrow}</p>
-            <h1>
-              {copy.heroTitle} <em>{copy.heroEm}</em>
-            </h1>
-            <p className="lead">{copy.heroLead}</p>
-          </div>
-          <div className="po-hero-side">
-            {!ended ? (
-              <p className="pre-ends">
-                <span>{copy.endsIn}</span>
-                {" · "}
-                <span>{copy.endsOn}</span>
-              </p>
-            ) : null}
-            <Countdown copy={copy} endsAtMs={endsAtMs} size="lg" tone="dark" />
+      <section className="fx-section fx-page-hero" aria-labelledby="preorder-hero-title">
+        <div className="fx-wrap">
+          <div className="fx-feature fx-feature--hero">
+            <PreorderOfferPanel
+              copy={copy}
+              endsAtMs={endsAtMs}
+              initialEnded={initialEnded}
+              heading="h1"
+              headingId="preorder-hero-title"
+            />
+            <div className="fx-collection fx-hero-side">
+              <div className="fx-col-head">
+                <div className="fx-col-title">
+                  <p className="fx-col-kicker">{copy.colKicker}</p>
+                  <p className="fx-col-heading">{copy.colTitle}</p>
+                </div>
+              </div>
+              <ol className="fx-hero-steps">
+                {copy.steps.map((step, index) => (
+                  <li key={step.title}>
+                    <span className="n">0{index + 1}</span>
+                    <h3>{step.title}</h3>
+                    <p>{step.text}</p>
+                  </li>
+                ))}
+              </ol>
+              <div className="fx-col-foot">
+                <p>
+                  YerbaTea <span aria-hidden="true">&nbsp;/&nbsp;</span> {copy.footLeft}
+                </p>
+                <p>{copy.paidNow}</p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="po-list">
-        <div className="container">
-          <div className="po-toolbar">
-            <div className="tabs" role="tablist" aria-label={copy.filterLabel}>
+      <section className="fx-list">
+        <div className="fx-wrap">
+          <div className="fx-toolbar">
+            <div className="fx-tabs" role="tablist" aria-label={copy.filterLabel}>
               {tabs.map(([value, label]) => (
                 <button
                   key={value}
-                  className="tab"
+                  className="fx-tab"
                   type="button"
                   role="tab"
                   aria-selected={filter === value}
                   onClick={() => setFilter(value)}
                 >
-                  <span>{label}</span>
-                  <span className="n">{count(value)}</span>
+                  {label} <span className="n">{count(value)}</span>
                 </button>
               ))}
             </div>
-            <span className="po-count">
+            <span className="fx-list-count">
               {list.length} {copy.items}
             </span>
           </div>
-          <div className="po-grid">
+          <div className="fx-grid">
             {list.map((product) => (
-              <PreorderCard key={product.id} product={product} copy={copy} locale={locale} ended={ended} />
+              <PreorderCard
+                key={product.id}
+                product={product}
+                index={indexById.get(product.id) ?? 0}
+                copy={copy}
+                locale={locale}
+                ended={ended}
+              />
             ))}
           </div>
         </div>
       </section>
 
-      <section className="how">
-        <div className="container">
+      <section className="fx-how">
+        <div className="fx-wrap">
+          <p className="fx-col-kicker">{copy.howKicker}</p>
           <h2>{copy.howTitle}</h2>
-          <div className="how-grid">
+          <div className="fx-how-grid">
             {copy.steps.map((step, index) => (
               <div className="how-step" key={step.title}>
                 <span className="how-num">0{index + 1}</span>

@@ -18,6 +18,17 @@ export type PreorderCopy = {
   eyebrow: string;
   title: string;
   titleEm: string;
+  edition: string;
+  titleLine1: string;
+  titleLine2: string;
+  colKicker: string;
+  colTitle: string;
+  productsWord: string;
+  scrollCue: string;
+  footLeft: string;
+  cdNote: string;
+  paidNow: string;
+  howKicker: string;
   copy: string;
   endsIn: string;
   ended: string;
