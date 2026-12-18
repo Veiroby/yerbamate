@@ -108,6 +108,7 @@ export default async function ProductsPage({ params, searchParams }: Props) {
     active: true,
     archived: false,
     isDraft: false,
+    isPreorder: false,
   };
 
   if (q) {

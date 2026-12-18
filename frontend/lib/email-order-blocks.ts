@@ -6,10 +6,12 @@ export type OrderItemForEmail = {
   quantity: number;
   unitPrice: { toString(): string };
   total: { toString(): string };
+  isPreorder?: boolean;
   product?: {
     name: string;
     slug?: string | null;
     images?: { url: string }[];
+    isPreorder?: boolean;
   } | null;
   variant?: { attributes?: unknown; sku?: string | null; name?: string | null } | null;
 };
@@ -143,14 +145,15 @@ export function buildDpdTrackingUrl(trackingNumber: string | null | undefined): 
 export function renderOrderItemsTableHtml(
   items: OrderItemForEmail[],
   currency: string,
-  options?: { showUnitPrice?: boolean },
+  options?: { showUnitPrice?: boolean; locale?: EmailLocale },
 ): string {
   const showUnitPrice = options?.showUnitPrice ?? true;
+  const preorderLabel = options?.locale === "en" ? "Pre-order" : "Priekšpasūtījums";
   const rows = items
     .map(
       (i) =>
         `<tr>
-          <td style="padding:10px 8px;border-bottom:1px solid ${EMAIL_BRAND.hairline};font-size:14px;color:${EMAIL_BRAND.forest};">${escapeHtml(i.product?.name ?? "Item")}</td>
+          <td style="padding:10px 8px;border-bottom:1px solid ${EMAIL_BRAND.hairline};font-size:14px;color:${EMAIL_BRAND.forest};">${escapeHtml(i.product?.name ?? "Item")}${i.isPreorder || i.product?.isPreorder ? ` <span style="display:inline-block;margin-left:6px;padding:1px 6px;background:#ba492e;color:#f6f3ea;font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;">${escapeHtml(preorderLabel)}</span>` : ""}</td>
           <td style="padding:10px 8px;border-bottom:1px solid ${EMAIL_BRAND.hairline};text-align:center;font-size:14px;">${i.quantity}</td>
           ${
             showUnitPrice
@@ -207,7 +210,9 @@ export function renderOrderSummaryHtml(options: {
 }
 
 export function renderOrderDetailsHtml(input: OrderEmailBlockInput): string {
-  const itemsTable = renderOrderItemsTableHtml(input.items, input.currency);
+  const itemsTable = renderOrderItemsTableHtml(input.items, input.currency, {
+    locale: emailLocaleOf(input.locale),
+  });
   const summary = renderOrderSummaryHtml({
     subtotal: input.subtotal,
     shippingCost: input.shippingCost,
@@ -306,6 +311,7 @@ export function buildOrderEmailVariables(input: OrderEmailBlockInput): Record<st
   const lineItems: EmailLineItem[] = input.items.map((item) => ({
     quantity: item.quantity,
     total: item.total,
+    isPreorder: item.isPreorder === true || item.product?.isPreorder === true,
     product: item.product,
     variant: variantDisplayName(item.variant) ? { name: variantDisplayName(item.variant) } : null,
   }));

@@ -198,6 +198,18 @@ model Product {
   bestsellerRank   Int?
   /// Manual catalog tiebreaker (non-bestsellers).
   catalogSortOrder Int         @default(0)
+  /// Campaign pre-order. Hidden from the in-stock catalog.
+  isPreorder       Boolean     @default(false)
+  /// "gourd" | "bombilla"
+  preorderKind     String?
+  /// "item" | "piece" (bombillas are sold one piece at a time)
+  soldAs           String?
+  nameEn           String?
+  nameLv           String?
+  /// Published EUR price. Null or 0 means the price is not on sale yet.
+  priceEUR         Decimal?    @db.Decimal(10, 2)
+  preorderSort     Int         @default(0)
+  preorderCode     String?     @unique
   categoryId    String?
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
@@ -220,6 +232,7 @@ model Product {
   @@index([categoryId])
   @@index([brand])
   @@index([origin])
+  @@index([isPreorder])
 }
 
 model Collection {
@@ -621,6 +634,8 @@ model OrderItem {
   quantity  Int
   unitPrice Decimal  @db.Decimal(10, 2)
   total     Decimal  @db.Decimal(10, 2)
+  /// Snapshot so a later catalog change still shows the line as a pre-order.
+  isPreorder Boolean @default(false)
 
   @@index([orderId])
   @@index([productId])
@@ -746,6 +761,17 @@ model BlogPost {
   @@index([slug])
   @@index([published])
   @@index([publishedAt])
+}
+
+/// Single-row Martín Fierro pre-order campaign settings.
+model PreorderCampaign {
+  id                 String   @id @default("default")
+  endsAt             DateTime
+  shippingEstimateLv String   @db.Text
+  shippingEstimateEn String   @db.Text
+  /// After endsAt, hide the homepage section and nav link. Default keeps them visible as closed.
+  hideAfterEnd       Boolean  @default(false)
+  updatedAt          DateTime @updatedAt
 }
 
 model SiteSettings {

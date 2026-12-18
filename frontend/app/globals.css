@@ -82,6 +82,26 @@ body {
   font-family: var(--font-display);
 }
 
+.nav-preorder {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-bottom: 1px solid transparent;
+  padding-bottom: 2px;
+}
+
+.nav-preorder::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: var(--terracotta);
+  flex: none;
+}
+
+.nav-preorder.is-active {
+  border-bottom-color: var(--terracotta);
+}
+
 .eyebrow {
   font-family: var(--font-inter), system-ui, sans-serif;
   font-weight: 400;

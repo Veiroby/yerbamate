@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
 import { touchRecoveryFromSession } from "@/lib/abandoned-cart";
 import { exceedsShelfStock } from "@/lib/shelf-stock";
+import { isPreorderOrderingOpen } from "@/lib/preorder-checkout";
 
 type RouteParams = {
   params: Promise<{ id: string }>;
@@ -49,7 +50,11 @@ export async function PATCH(request: Request, { params }: RouteParams) {
         include: { variants: { include: { inventoryItems: true } } },
       })
     : null;
-  if (product && (await exceedsShelfStock(product, quantity))) {
+  if (product?.isPreorder) {
+    if (quantity > item.quantity && !(await isPreorderOrderingOpen())) {
+      return NextResponse.json({ error: "Pre-order has ended" }, { status: 409 });
+    }
+  } else if (product && (await exceedsShelfStock(product, quantity))) {
     return NextResponse.json({ error: "Not enough stock" }, { status: 409 });
   }
 

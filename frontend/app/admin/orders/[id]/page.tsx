@@ -96,6 +96,11 @@ export default async function AdminOrderDetailPage({ params }: Props) {
                 <li key={item.id} className="flex flex-wrap justify-between gap-2 py-2 text-sm">
                   <span className="text-zinc-800">
                     {item.product?.name ?? "Product"} × {item.quantity}
+                    {item.isPreorder ? (
+                      <span className="ml-2 inline-flex rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-orange-800">
+                        Pre-order
+                      </span>
+                    ) : null}
                   </span>
                   <span className="font-medium text-zinc-900">{fmt(Number(item.total), order.currency)}</span>
                 </li>

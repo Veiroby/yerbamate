@@ -141,7 +141,7 @@ export async function deductInventoryForFulfilledOrder(orderId: string): Promise
     include: {
       items: {
         include: {
-          product: { select: { id: true, slug: true, stockLocation: true } },
+          product: { select: { id: true, slug: true, stockLocation: true, isPreorder: true } },
         },
       },
     },
@@ -150,7 +150,7 @@ export async function deductInventoryForFulfilledOrder(orderId: string): Promise
 
   for (const item of order.items) {
     const product = item.product;
-    if (!product) continue;
+    if (!product || product.isPreorder) continue;
     const amount = Math.max(0, item.quantity);
     if (amount === 0) continue;
 

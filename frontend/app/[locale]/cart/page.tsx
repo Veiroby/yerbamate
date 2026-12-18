@@ -175,6 +175,7 @@ export default async function CartPage({ params }: Props) {
                   quantity={item.quantity}
                   unitPrice={Number(item.unitPrice)}
                   currency={currency}
+                  preorderLabel={item.product?.isPreorder ? t("preorder.badge") : null}
                   bundleLine={(() => {
                     const qty = item.quantity;
                     if (qty <= 1) return null;

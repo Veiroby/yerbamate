@@ -38,6 +38,7 @@ export async function POST(request: Request) {
         active: true,
         archived: false,
         isDraft: false,
+        isPreorder: false,
         createdAt: { gte: since },
       },
       orderBy: { createdAt: "desc" },

@@ -10,6 +10,7 @@ export type EmailLineItem = {
   quantity: number;
   /** Line total, e.g. "8.80" (Decimal.toString() works) */
   total: { toString(): string };
+  isPreorder?: boolean;
   product?: { name: string; slug?: string | null; images?: { url: string }[] } | null;
   variant?: { name?: string | null } | null;
 };
@@ -45,6 +46,7 @@ export function renderEmailItemRows(
 ): string {
   const lv = (opts.locale ?? "lv") === "lv";
   const qtyLabel = lv ? "Daudzums" : "Qty";
+  const preorderLabel = lv ? "Priekšpasūtījums" : "Pre-order";
   const rows = items
     .map((i, idx) => {
       const name = i.product?.name ?? (lv ? "Prece" : "Item");
@@ -69,6 +71,9 @@ export function renderEmailItemRows(
         thumbLinked + "</td></tr></table></td>" +
         '<td valign="middle" style="padding-right:12px;">' +
         '<p class="item-name dm-heading" style="margin:0 0 3px;font-family:' + FONT_SERIF + ";font-size:24px;line-height:1.15;font-weight:500;color:" + GREEN + ';">' + nameHtml + "</p>" +
+        (i.isPreorder
+          ? '<p style="margin:0 0 4px;font-family:' + FONT_SANS + ';font-size:10px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#ba492e;">' + preorderLabel + "</p>"
+          : "") +
         '<p class="dm-muted" style="margin:0;font-family:' + FONT_SANS + ";font-size:12px;line-height:1.5;color:" + MUTED + ';">' + qtyLabel + ": " + i.quantity + variant + "</p></td>" +
         '<td valign="middle" align="right" class="dm-heading" style="white-space:nowrap;font-family:' + FONT_SANS + ";font-size:14px;font-weight:600;color:" + GREEN + ';">' +
         escapeHtml(money(Number(i.total.toString()), opts.currency)) + "</td>" +

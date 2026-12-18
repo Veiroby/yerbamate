@@ -46,6 +46,7 @@ export default async function MateGourdsPage({ params }: Props) {
         active: true,
         archived: false,
         isDraft: false,
+        isPreorder: false,
         category: mateGourdsCategoryWhere(),
       },
       orderBy: { createdAt: "desc" },

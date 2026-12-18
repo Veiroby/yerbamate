@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { chargedUnitPrice } from "@/lib/product-price";
+import { checkoutLineName, isPreorderOrderingOpen, unitPriceForCheckout } from "@/lib/preorder-checkout";
 import { exceedsShelfStock } from "@/lib/shelf-stock";
 import { recordEvent } from "@/lib/analytics";
 import { calculateShippingForOrder } from "@/lib/shipping/service";
@@ -141,6 +141,8 @@ export async function POST(request: Request) {
 
   const destination = { country };
 
+  const preorderOpen = await isPreorderOrderingOpen();
+
   const validatedItems = await Promise.all(
     cart.items.map(async (item) => {
       const product = item.productId
@@ -156,16 +158,20 @@ export async function POST(request: Request) {
       if (!product || !product.active || product.archived) {
         throw new Error("Product no longer available");
       }
-      if (await exceedsShelfStock(product, item.quantity)) {
+      const unitPrice = unitPriceForCheckout(product);
+      if (product.isPreorder) {
+        if (unitPrice == null || !preorderOpen) throw new Error("Product no longer available");
+      } else if (await exceedsShelfStock(product, item.quantity)) {
         throw new Error("Product no longer available");
       }
 
       return {
         id: item.id,
         productId: product.id,
-        name: product.name,
+        name: checkoutLineName(product.name, product.isPreorder, isLv ? "lv" : "en"),
         currency: product.currency,
-        unitPrice: chargedUnitPrice(product.price, product.bottleDeposit),
+        unitPrice: unitPrice ?? 0,
+        isPreorder: product.isPreorder,
         quantity: item.quantity,
         variantId: item.variantId,
         bundleOffers: product.bundleOffers.map((b) => ({
@@ -349,6 +355,7 @@ export async function POST(request: Request) {
           quantity: item.quantity,
           unitPrice: item.unitPrice,
           total: item.unitPrice * item.quantity,
+          isPreorder: item.isPreorder,
         })),
       },
     },

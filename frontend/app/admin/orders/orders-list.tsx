@@ -59,7 +59,7 @@ export type AdminSerializedOrder = {
   dpdLabelPdf: boolean;
   dpdTrackingNumber: string | null;
   dpdShipmentId: string | null;
-  items: { id: string; productName: string; quantity: number; total: number }[];
+  items: { id: string; productName: string; quantity: number; total: number; isPreorder?: boolean }[];
 };
 
 const NEW_ORDER_DAYS = 7;
@@ -472,6 +472,11 @@ export function AdminOrdersList({ orders }: { orders: AdminSerializedOrder[] }) 
                     >
                       <span>
                         {item.productName} × {item.quantity}
+                        {item.isPreorder ? (
+                          <span className="ml-1 rounded bg-orange-100 px-1 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-orange-800">
+                            Pre-order
+                          </span>
+                        ) : null}
                       </span>
                       <span className="tabular-nums">
                         {item.total.toFixed(2)} {order.currency}

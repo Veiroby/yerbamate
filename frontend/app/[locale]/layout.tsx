@@ -7,6 +7,8 @@ import { PageMotion } from "@/app/components/storefront/page-motion";
 import { CategoryNavProvider } from "@/app/components/storefront/category-nav";
 import { StoreRegionDialog, StoreRegionProvider } from "@/app/components/store-region/store-region";
 import { getInstagramUsername } from "@/lib/instagram";
+import { PreorderNavProvider } from "@/app/components/preorder-nav";
+import { campaignIsVisible, getPreorderCampaign } from "@/lib/preorder";
 import { detectVisitorMarket } from "@/lib/detect-visitor";
 import type { Locale } from "@/lib/i18n";
 
@@ -20,23 +22,26 @@ export default async function LocaleLayout({ children, params }: Props) {
   const locale = (localeParam === "lv" || localeParam === "en" ? localeParam : null) as Locale | null;
   if (!locale) notFound();
 
-  const [translations, categories, market] = await Promise.all([
+  const [translations, categories, market, preorderCampaign] = await Promise.all([
     getTranslations(locale),
     prisma.category.findMany({
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
       select: { name: true, slug: true },
     }),
     detectVisitorMarket(),
+    getPreorderCampaign(),
   ]);
 
   return (
     <StoreRegionProvider market={market}>
       <TranslationProvider locale={locale} translations={translations}>
         <CategoryNavProvider categories={categories} instagramUsername={getInstagramUsername()}>
+          <PreorderNavProvider visible={campaignIsVisible(preorderCampaign)}>
           <div className="min-h-screen bg-cream font-sans text-forest">{children}</div>
           <PageMotion />
           <NewsletterPopup />
           <StoreRegionDialog />
+          </PreorderNavProvider>
         </CategoryNavProvider>
       </TranslationProvider>
     </StoreRegionProvider>

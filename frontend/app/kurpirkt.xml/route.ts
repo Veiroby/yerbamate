@@ -38,6 +38,7 @@ export async function GET() {
       active: true,
       archived: false,
       isDraft: false,
+      isPreorder: false,
     },
     include: {
       category: { select: { name: true } },

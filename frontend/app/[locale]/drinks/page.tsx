@@ -45,6 +45,7 @@ export default async function DrinksPage({ params }: Props) {
         active: true,
         archived: false,
         isDraft: false,
+        isPreorder: false,
         category: { slug: "drinks" },
       },
       orderBy: { createdAt: "desc" },

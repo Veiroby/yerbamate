@@ -50,6 +50,7 @@ export default async function YerbaMatePage({ params }: Props) {
         active: true,
         archived: false,
         isDraft: false,
+        isPreorder: false,
         category: categorySlugIncludingAdminDuplicates("yerba-mate"),
       },
       orderBy: { createdAt: "desc" },
