@@ -1,6 +1,6 @@
-/* YerbaTea — Spin to win. Square corners, hairline borders, no shadows. Import once in the page/layout. */
+/* YerbaTea — Spin to win. The page stays square. The popup shell is rounded (see .stw-popup). Hairline borders, no shadows on the game itself. */
 .stw{--stw-cream:#f6f3ea;--stw-green:#233d32;--stw-sage:#e7e9dd;--stw-terra:#ba492e;--stw-muted:#667065;--stw-ink:#1a241f;--stw-brass:#b08d57;--stw-brass-light:#d8c39a;--stw-line:#d6d2c4;--stw-paper:#fffcf4;
-  --stw-serif:var(--font-display),Georgia,'Times New Roman',serif;--stw-sans:var(--font-sans),-apple-system,'Segoe UI',Arial,sans-serif;
+  --stw-serif:var(--font-cormorant),Georgia,'Times New Roman',serif;--stw-sans:var(--font-inter),-apple-system,'Segoe UI',Arial,sans-serif;
   max-width:1180px;margin:0 auto;background:var(--stw-paper);border:1px solid var(--stw-line);color:var(--stw-ink);font-family:var(--stw-sans);font-size:15px;line-height:1.5;position:relative;}
 .stw *,.stw *::before,.stw *::after{box-sizing:border-box;border-radius:0;}
 .stw-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);}
@@ -123,7 +123,30 @@
 .stw-pl-grid--gourds{grid-template-columns:repeat(auto-fill,minmax(0,118px));}
 @media (max-width:760px){.stw-pl-grid--gourds{grid-template-columns:repeat(3,minmax(0,1fr));}}
 .stw-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;}
-.stw-rules{--stw-green:#233d32;--stw-muted:#667065;--stw-ink:#1a241f;--stw-serif:var(--font-display),Georgia,serif;--stw-sans:var(--font-sans),Arial,sans-serif;max-width:1180px;margin:28px auto 0;padding:8px 4px 12px;color:var(--stw-ink);font-family:var(--stw-sans);}
+
+/* Rounded popup. The shell clips the square game so the wheel and panel corners follow the radius. */
+.stw-popup{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));}
+.stw-popup-backdrop{position:absolute;inset:0;background:rgba(26,36,31,.62);cursor:pointer;}
+.stw-popup-dialog{position:relative;z-index:1;display:flex;flex-direction:column;width:min(1080px,100%);max-height:100%;border:1px solid var(--stw-green,#233d32);border-radius:18px;overflow:hidden;background:#fffcf4;box-shadow:0 24px 70px rgba(26,36,31,.28);outline:none;}
+.stw-popup-scroll{overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;min-height:0;}
+.stw-popup-dialog .stw{max-width:none;width:100%;margin:0;border:0;}
+.stw-popup-close{position:absolute;top:12px;right:12px;z-index:5;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:0;background:transparent;color:#233d32;cursor:pointer;}
+.stw-popup-close:hover{color:#ba492e;}
+.stw-popup-close:focus-visible{outline:2px solid #ba492e;outline-offset:2px;}
+.stw-popup-dialog .stw--modal .stw-panel-col{padding-top:56px;}
+@media (max-width:980px){
+  .stw-popup{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));}
+  .stw-popup-dialog{border-radius:16px;}
+  .stw-popup-close{background:#fffcf4;border:1px solid #d6d2c4;color:#233d32;}
+  .stw-popup-dialog .stw--modal .stw-wheel-col{padding-top:40px;}
+  .stw-popup-dialog .stw--modal .stw-wheel-wrap{max-width:min(268px,calc(100% - 56px));}
+  .stw-popup-dialog .stw--modal .stw-panel-col{padding-top:28px;}
+}
+@media (prefers-reduced-motion:no-preference){
+  .stw-popup-dialog{animation:stw-pop .22s ease-out;}
+}
+@keyframes stw-pop{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+.stw-rules{--stw-green:#233d32;--stw-muted:#667065;--stw-ink:#1a241f;--stw-serif:var(--font-cormorant),Georgia,serif;--stw-sans:var(--font-inter),Arial,sans-serif;max-width:1180px;margin:28px auto 0;padding:8px 4px 12px;color:var(--stw-ink);font-family:var(--stw-sans);}
 .stw-rules h2{margin:0 0 10px;font-family:var(--stw-serif);font-weight:500;font-size:32px;color:var(--stw-green);}
 .stw-rules ul{margin:0;padding-left:18px;color:var(--stw-muted);font-size:14px;line-height:1.6;}
 .stw-rules li{margin:0 0 6px;}

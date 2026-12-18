@@ -8,6 +8,7 @@ import { CategoryNavProvider } from "@/app/components/storefront/category-nav";
 import { StoreRegionDialog, StoreRegionProvider } from "@/app/components/store-region/store-region";
 import { getInstagramUsername } from "@/lib/instagram";
 import { PreorderNavProvider } from "@/app/components/preorder-nav";
+import { SpinToWinPopup } from "@/components/spin-to-win/SpinToWinPopup";
 import { campaignIsVisible, getPreorderCampaign } from "@/lib/preorder";
 import { detectVisitorMarket } from "@/lib/detect-visitor";
 import type { Locale } from "@/lib/i18n";
@@ -37,10 +38,12 @@ export default async function LocaleLayout({ children, params }: Props) {
       <TranslationProvider locale={locale} translations={translations}>
         <CategoryNavProvider categories={categories} instagramUsername={getInstagramUsername()}>
           <PreorderNavProvider visible={campaignIsVisible(preorderCampaign)}>
+          <SpinToWinPopup>
           <div className="min-h-screen bg-cream font-sans text-forest">{children}</div>
           <PageMotion />
           <NewsletterPopup />
           <StoreRegionDialog />
+          </SpinToWinPopup>
           </PreorderNavProvider>
         </CategoryNavProvider>
       </TranslationProvider>

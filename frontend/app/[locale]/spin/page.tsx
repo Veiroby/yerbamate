@@ -87,7 +87,7 @@ export default async function SpinPage({ params }: Props) {
           <span>{"  /  "}</span>
           <span>{t("nav.spin")}</span>
         </nav>
-        {/* variant="modal" is supported for a later popup. This page does not open one on load. */}
+        {/* Shareable page. The rounded popup lives in the locale layout and does not auto-open here. */}
         <SpinToWinGame
           lang={locale}
           variant="page"
