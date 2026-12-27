@@ -126,6 +126,17 @@ export function fulfillmentMethodLabel(input: {
   if (dpd || id.includes("dpd") || nameLower.includes("dpd")) {
     return lv ? "DPD pakomāts" : "DPD pickup point";
   }
+  const smartpostiLocker =
+    typeof addr.smartpostiPickupPointId === "string" && addr.smartpostiPickupPointId;
+  if (smartpostiLocker || id.includes("smartposti") || nameLower.includes("smartposti")) {
+    if (id.includes("postal") || smartpostiLocker) {
+      return lv ? "SmartPosti pakomāts" : "SmartPosti parcel locker";
+    }
+    if (id.includes("home")) {
+      return lv ? "SmartPosti kurjers" : "SmartPosti home delivery";
+    }
+    return lv ? "SmartPosti Express Business Day" : "SmartPosti Express Business Day";
+  }
   if (id.includes("pickup") || nameLower.includes("pickup") || nameLower.includes("saņem")) {
     return lv ? "Saņemšana uz vietas" : "Local pickup";
   }

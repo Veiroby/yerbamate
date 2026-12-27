@@ -9,6 +9,10 @@ import { calculateShippingForOrder } from "@/lib/shipping/service";
 import { SiteHeader } from "@/app/components/site-header";
 import { Footer } from "@/app/components/landing/Footer";
 import { CheckoutForm } from "@/app/checkout/checkout-form";
+import {
+  CheckoutLiveShippingTotals,
+  CheckoutShippingAmountProvider,
+} from "@/app/checkout/checkout-shipping-amount";
 import { Ga4BeginCheckout } from "@/app/components/ga4-events";
 import { isMaksekeskusConfigured } from "@/lib/maksekeskus";
 import { isValidLocale, getTranslations, createT } from "@/lib/i18n";
@@ -180,6 +184,7 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
             </p>
           </div>
         ) : (
+          <CheckoutShippingAmountProvider initialAmount={shippingAmount}>
           <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-20">
             <Ga4BeginCheckout
               currency={currency}
@@ -292,22 +297,17 @@ export default async function CheckoutPage({ params, searchParams }: CheckoutPag
                       <dd className="font-medium">{currency} 0.00</dd>
                     </div>
                   )}
-                  <div className="flex justify-between">
-                    <dt className="text-gray-500">{t("checkout.shipping")}</dt>
-                    <dd className="font-medium text-black">
-                      {currency} {shippingAmount.toFixed(2)}
-                    </dd>
-                  </div>
-                  <div className="flex justify-between border-t border-border-input pt-5 text-[20px]">
-                    <dt>{t("checkout.estimatedTotal")}</dt>
-                    <dd>
-                      {currency} {estimatedTotal.toFixed(2)}
-                    </dd>
-                  </div>
+                  <CheckoutLiveShippingTotals
+                    currency={currency}
+                    merchandiseTotal={Math.max(0, subtotal - bundleSavings - discountAmount)}
+                    shippingLabel={t("checkout.shipping")}
+                    totalLabel={t("checkout.estimatedTotal")}
+                  />
                 </dl>
               </section>
             </div>
           </div>
+          </CheckoutShippingAmountProvider>
         )}
       </main>
       <Footer locale={locale} />

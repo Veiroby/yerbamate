@@ -19,6 +19,7 @@ export const EU_COUNTRIES = [
   { value: "LU", label: "Luxembourg" },
   { value: "MT", label: "Malta" },
   { value: "NL", label: "Netherlands" },
+  { value: "NO", label: "Norway" },
   { value: "PL", label: "Poland" },
   { value: "PT", label: "Portugal" },
   { value: "RO", label: "Romania" },
@@ -26,6 +27,7 @@ export const EU_COUNTRIES = [
   { value: "SI", label: "Slovenia" },
   { value: "ES", label: "Spain" },
   { value: "SE", label: "Sweden" },
+  { value: "CH", label: "Switzerland" },
   { value: "GB", label: "United Kingdom" },
 ] as const;
 

@@ -188,6 +188,25 @@ export default async function AdminOrderDetailPage({ params }: Props) {
                   </li>
                 ) : null}
                 {typeof shipping.country === "string" && shipping.country ? <li>{shipping.country}</li> : null}
+                {typeof shipping.shippingMethodName === "string" && shipping.shippingMethodName ? (
+                  <li>{shipping.shippingMethodName}</li>
+                ) : null}
+                {typeof shipping.smartpostiPickupPointName === "string" && shipping.smartpostiPickupPointName ? (
+                  <li>
+                    Locker: {shipping.smartpostiPickupPointName}
+                    {typeof shipping.smartpostiPickupPointId === "string"
+                      ? ` (${shipping.smartpostiPickupPointId})`
+                      : ""}
+                  </li>
+                ) : null}
+                {typeof shipping.smartpostiWeightKg === "number" ? (
+                  <li>
+                    Weight: {shipping.smartpostiWeightKg} kg
+                    {typeof shipping.smartpostiParcelCount === "number"
+                      ? ` · ${shipping.smartpostiParcelCount} parcel(s)`
+                      : ""}
+                  </li>
+                ) : null}
               </ul>
             ) : (
               <p className="text-sm text-zinc-500">—</p>

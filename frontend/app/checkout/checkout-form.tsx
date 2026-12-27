@@ -5,6 +5,8 @@ import { CheckoutCustomerType } from "./checkout-customer-type";
 import { CheckoutShippingBlock } from "./checkout-shipping-block";
 import { ShippingMethodSelector } from "./shipping-method-selector";
 import { LOCAL_PICKUP_METHOD_ID } from "@/lib/shipping/local-pickup";
+import { isSmartPostiPostalMethodId } from "@/lib/shipping/smartposti-constants";
+import { useCheckoutShippingAmount } from "./checkout-shipping-amount";
 import { useLocale } from "@/lib/locale-context";
 import type { CountryCode } from "@/lib/locale-data";
 import { useTranslation } from "@/lib/translation-context";
@@ -91,7 +93,10 @@ export function CheckoutForm({
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [shipCountry, setShipCountry] = useState<CountryCode>(localeCountry);
   const countryEdited = useRef(false);
-  const [shippingAmount, setShippingAmount] = useState(initialShippingAmount);
+  const shippingAmountCtx = useCheckoutShippingAmount();
+  const [shippingAmountState, setShippingAmountState] = useState(initialShippingAmount);
+  const shippingAmount = shippingAmountCtx?.shippingAmount ?? shippingAmountState;
+  const setShippingAmount = shippingAmountCtx?.setShippingAmount ?? setShippingAmountState;
   const [deliveryOpen, setDeliveryOpen] = useState(true);
   const [methodOpen, setMethodOpen] = useState(true);
   const [paymentChoice, setPaymentChoice] = useState<PaymentChoice>("stripe");
@@ -114,6 +119,7 @@ export function CheckoutForm({
 
   const isBusiness = customerType === "BUSINESS";
   const isDpdParcelMachine = shippingMethod === "dpd-parcel-machine";
+  const isSmartPostiLocker = isSmartPostiPostalMethodId(shippingMethod);
   const isLocalPickup = shippingMethod === LOCAL_PICKUP_METHOD_ID;
   const prefix = locale ? `/${locale}` : "";
   const isLv = locale === "lv";
@@ -124,7 +130,7 @@ export function CheckoutForm({
 
   useEffect(() => {
     setShippingAmount(initialShippingAmount);
-  }, [initialShippingAmount]);
+  }, [initialShippingAmount, setShippingAmount]);
 
   useEffect(() => {
     if (!countryEdited.current) setShipCountry(localeCountry);
@@ -299,7 +305,7 @@ export function CheckoutForm({
       newErrors.phone = isLv ? "Piegādei nepieciešams tālruņa numurs" : "Phone number is required for delivery";
     }
 
-    if (!isDpdParcelMachine && !isLocalPickup) {
+    if (!isDpdParcelMachine && !isSmartPostiLocker && !isLocalPickup) {
       if (!getInputValue("addressLine1")) {
         newErrors.addressLine1 = isLv ? "Adrese ir obligāta" : "Address is required";
       }
@@ -516,7 +522,7 @@ export function CheckoutForm({
                 setShipCountry(code);
               }}
               showAddressHeading={false}
-              hideStreetAddress={isLocalPickup}
+              hideStreetAddress={isLocalPickup || isSmartPostiLocker}
             />
           </div>
         </div>

@@ -80,6 +80,9 @@ export async function loadAdminOrders(view: AdminOrderView, q: string) {
     dpdLabelPdf: !!order.dpdLabelPdf,
     dpdTrackingNumber: order.dpdTrackingNumber,
     dpdShipmentId: order.dpdShipmentId,
+    smartpostiLabelPdf: !!order.smartpostiLabelPdf,
+    smartpostiTrackingNumber: order.smartpostiTrackingNumber,
+    smartpostiShipmentId: order.smartpostiShipmentId,
     items: order.items.map((item) => ({
       id: item.id,
       productName: item.product?.name ?? "Product",

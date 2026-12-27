@@ -73,8 +73,8 @@ export function CheckoutShippingBlock({
         {hideStreetAddress ? (
           <p className="text-sm text-gray-600">
             {isLv
-              ? "Saņemšana uz vietas izmanto adresi no piegādes iestatījumiem. Ielas lauki nav jāaizpilda."
-              : "Local pick-up uses the address saved in shipping settings. Street fields are not required."}
+              ? "Šai piegādei ielas lauki nav jāaizpilda."
+              : "Street fields are not required for this delivery method."}
           </p>
         ) : null}
         {!hideStreetAddress ? (

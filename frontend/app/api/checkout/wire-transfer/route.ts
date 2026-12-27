@@ -15,6 +15,11 @@ import {
   storedLocalPickupAddress,
 } from "@/lib/shipping/local-pickup";
 import { getShippingSettings } from "@/lib/shipping/settings";
+import {
+  isSmartPostiMethodId,
+  isSmartPostiPostalMethodId,
+} from "@/lib/shipping/smartposti-constants";
+import { buildSmartPostiCheckoutAddress } from "@/lib/shipping/smartposti-checkout";
 import { sendWireTransferInvoiceEmail } from "@/lib/email";
 import { allocateNextInvoiceOrderNumber } from "@/lib/invoice-number";
 import { calculateBundleSavings } from "@/lib/pricing/bundles";
@@ -70,6 +75,8 @@ export async function POST(request: Request) {
     formData.get("shippingOptionId")?.toString().trim() || "standard-flat";
   const dpdPickupPointId = formData.get("dpdPickupPointId")?.toString();
   const dpdPickupPointName = formData.get("dpdPickupPointName")?.toString();
+  const smartpostiPickupPointId = formData.get("smartpostiPickupPointId")?.toString();
+  const smartpostiPickupPointName = formData.get("smartpostiPickupPointName")?.toString();
 
   const customerTypeRaw = formData.get("customerType")?.toString();
   const customerType: "INDIVIDUAL" | "BUSINESS" =
@@ -97,10 +104,23 @@ export async function POST(request: Request) {
 
   const isDpdParcelMachine = shippingOptionId === DPD_PARCEL_MACHINE_METHOD_ID;
   const isLocalPickup = shippingOptionId === LOCAL_PICKUP_METHOD_ID;
+  const isSmartPosti = isSmartPostiMethodId(shippingOptionId);
+  const isSmartPostiLocker = isSmartPostiPostalMethodId(shippingOptionId);
 
   if (isDpdParcelMachine && !dpdPickupPointId) {
     return NextResponse.json(
       { error: isLv ? "Lūdzu, izvēlieties DPD pakomātu" : "Please select a DPD parcel machine" },
+      { status: 400 },
+    );
+  }
+
+  if (isSmartPostiLocker && !smartpostiPickupPointId) {
+    return NextResponse.json(
+      {
+        error: isLv
+          ? "Lūdzu, izvēlieties SmartPosti pakomātu"
+          : "Please select a SmartPosti parcel locker",
+      },
       { status: 400 },
     );
   }
@@ -133,7 +153,7 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!isDpdParcelMachine && !isLocalPickup && (!addressLine1 || !city || !postalCode)) {
+  if (!isDpdParcelMachine && !isSmartPostiLocker && !isLocalPickup && (!addressLine1 || !city || !postalCode)) {
     return NextResponse.json(
       { error: isLv ? "Trūkst obligāto adreses lauku" : "Missing required address fields" },
       { status: 400 },
@@ -278,6 +298,16 @@ export async function POST(request: Request) {
     country: string;
     dpdPickupPointId?: string;
     dpdPickupPointName?: string;
+    smartpostiPickupPointId?: string;
+    smartpostiPickupPointName?: string;
+    smartpostiPickupPointAddress?: string;
+    smartpostiPickupPointCity?: string;
+    smartpostiPickupPointPostalCode?: string;
+    smartpostiService?: string;
+    smartpostiWeightKg?: number;
+    smartpostiParcelCount?: number;
+    shippingMethodId?: string;
+    shippingMethodName?: string;
   };
 
   if (isDpdParcelMachine && dpdPickupPointId) {
@@ -298,6 +328,26 @@ export async function POST(request: Request) {
       dpdPickupPointId: point.id,
       dpdPickupPointName: dpdPickupPointName ?? point.name,
     };
+  } else if (isSmartPosti) {
+    const built = await buildSmartPostiCheckoutAddress({
+      shippingOptionId,
+      shippingMethodName: shipping.option?.name,
+      country,
+      cartId: cart.id,
+      name,
+      addressLine1,
+      addressLine2,
+      city,
+      postalCode,
+      pickupPointId: smartpostiPickupPointId,
+      pickupPointName: smartpostiPickupPointName,
+      fuelSurcharge: (await getShippingSettings()).smartpostiFuelSurcharge,
+      locale: isLv ? "lv" : "en",
+    });
+    if (!built.ok) {
+      return NextResponse.json({ error: built.error }, { status: 400 });
+    }
+    shippingAddress = built.address;
   } else if (isLocalPickup) {
     const stored = storedLocalPickupAddress(
       name,
@@ -325,6 +375,12 @@ export async function POST(request: Request) {
       country,
     };
   }
+
+  shippingAddress = {
+    ...shippingAddress,
+    shippingMethodId: shippingOptionId,
+    shippingMethodName: isLocalPickup ? "Local pickup" : shipping.option?.name,
+  };
 
   const orderNumber = await allocateNextInvoiceOrderNumber();
   const committed = await commitCheckoutOrder(discountClaim, locale, (tx) =>

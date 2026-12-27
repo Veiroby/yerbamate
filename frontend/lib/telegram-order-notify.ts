@@ -15,13 +15,14 @@ export type TelegramOrderNotifyInput = {
   shipping?: {
     city?: string | null;
     dpdPickupPointName?: string | null;
+    smartpostiPickupPointName?: string | null;
   } | null;
 };
 
 function formatMessage(order: TelegramOrderNotifyInput): string {
   const ship = order.shipping;
   const dest =
-    ship?.dpdPickupPointName || ship?.city || "";
+    ship?.dpdPickupPointName || ship?.smartpostiPickupPointName || ship?.city || "";
   const lines = [
     order.headline ?? "🛒 *New YerbaTea order*",
     "",

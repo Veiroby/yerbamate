@@ -3,7 +3,7 @@ import {
   DPD_PARCEL_MACHINE_METHOD_ID,
   isDpdAvailableForCountry,
 } from "./dpd";
-import { getCartBillingWeightKg } from "./cart-weight";
+import { getCartBillingWeightKg, getSmartPostiCartWeightKg } from "./cart-weight";
 import {
   DEFAULT_LOCAL_PICKUP,
   LOCAL_PICKUP_METHOD_ID,
@@ -16,6 +16,14 @@ import {
   LP_REGISTERED_PREFIX,
   roundShippingEur,
 } from "./latvijas-pasts-eu-rates";
+import {
+  availableSmartPostiServices,
+  methodIdFromService,
+  parseDeliveryDaysMax,
+  quoteSmartPostiShipping,
+  resolveSmartPostiFuelSurcharge,
+  smartPostiMethodName,
+} from "./smartposti-rates";
 
 type Destination = {
   country: string;
@@ -30,8 +38,12 @@ export type ShippingOption = {
   name: string;
   amount: number;
   estimatedDays?: number | null;
+  estimatedDaysLabel?: string | null;
   pickupAddress?: string | null;
   instructions?: string | null;
+  parcelCount?: number | null;
+  chargeableKg?: number | null;
+  requiresPickupPoint?: boolean;
 };
 
 export async function getAvailableShippingMethods(
@@ -108,6 +120,37 @@ export async function getAvailableShippingMethods(
       pickupAddress: formatted,
       instructions: pickup.instructions || null,
     });
+  }
+
+  const smartPostiServices = availableSmartPostiServices(countryCode);
+  if (smartPostiServices.length > 0) {
+    const weightKg = await getSmartPostiCartWeightKg(cart?.id);
+    const fuelSurcharge = resolveSmartPostiFuelSurcharge(settings.smartpostiFuelSurcharge);
+    for (const service of smartPostiServices) {
+      const quote = quoteSmartPostiShipping({
+        countryCode,
+        weightKg,
+        service,
+        fuelSurcharge,
+      });
+      if (!quote.ok) continue;
+      const parcelNote =
+        quote.parcels > 1
+          ? locale === "lv"
+            ? ` · ${quote.parcels} pakas`
+            : ` · ${quote.parcels} parcels`
+          : "";
+      options.push({
+        id: methodIdFromService(service),
+        name: `${smartPostiMethodName(service, locale)}${parcelNote}`,
+        amount: freeShippingApplies ? 0 : quote.grossEur,
+        estimatedDays: parseDeliveryDaysMax(quote.deliveryBusinessDays),
+        estimatedDaysLabel: quote.deliveryBusinessDays,
+        parcelCount: quote.parcels,
+        chargeableKg: quote.chargeableKg,
+        requiresPickupPoint: service === "postalParcel",
+      });
+    }
   }
 
   if (isEuLatvijasPastsPostalDestination(countryCode)) {

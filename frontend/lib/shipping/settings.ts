@@ -18,6 +18,8 @@ export type ShippingSettingsResult = {
   /** Effective per-country registered parcel rates (defaults + validated merge). */
   euRegisteredParcelRates: Record<string, EuRegisteredParcelRate>;
   localPickup: LocalPickupDetails;
+  /** Admin override for SmartPosti fuel surcharge (e.g. 0.2278). Null uses env/default. */
+  smartpostiFuelSurcharge: number | null;
 };
 
 type LocalPickupRow = {
@@ -29,6 +31,7 @@ type LocalPickupRow = {
   localPickupCountry?: string | null;
   localPickupPrice?: { toString(): string } | number | null;
   localPickupInstructions?: string | null;
+  smartpostiFuelSurcharge?: { toString(): string } | number | null;
 };
 
 const DPD_DEFAULT_PRICE = 4.99;
@@ -61,6 +64,10 @@ export async function getShippingSettings(): Promise<ShippingSettingsResult> {
     euRegisteredParcelRatesRaw: euRaw,
     euRegisteredParcelRates,
     localPickup: readLocalPickup(row),
+    smartpostiFuelSurcharge:
+      row?.smartpostiFuelSurcharge != null && Number.isFinite(Number(row.smartpostiFuelSurcharge))
+        ? Number(row.smartpostiFuelSurcharge)
+        : null,
   };
 }
 
@@ -86,6 +93,7 @@ export async function saveShippingSettings(data: {
   dpdPriceByCountry: DpdPriceByCountry;
   euRegisteredParcelRates: Record<string, EuRegisteredParcelRate> | null;
   localPickup: LocalPickupDetails;
+  smartpostiFuelSurcharge?: number | null;
 }): Promise<void> {
   const pickup = data.localPickup;
   const enabled = pickup.enabled && pickup.address.trim().length > 0;
@@ -111,6 +119,10 @@ export async function saveShippingSettings(data: {
           ? (data.euRegisteredParcelRates as Prisma.InputJsonValue)
           : undefined,
       ...pickupData,
+      smartpostiFuelSurcharge:
+        data.smartpostiFuelSurcharge != null && Number.isFinite(data.smartpostiFuelSurcharge)
+          ? data.smartpostiFuelSurcharge
+          : null,
     } as Prisma.ShippingSettingsUncheckedCreateInput,
     update: {
       freeShippingThreshold: data.freeShippingThreshold,
@@ -121,6 +133,10 @@ export async function saveShippingSettings(data: {
           ? (data.euRegisteredParcelRates as Prisma.InputJsonValue)
           : Prisma.JsonNull,
       ...pickupData,
+      smartpostiFuelSurcharge:
+        data.smartpostiFuelSurcharge != null && Number.isFinite(data.smartpostiFuelSurcharge)
+          ? data.smartpostiFuelSurcharge
+          : null,
     } as Prisma.ShippingSettingsUncheckedUpdateInput,
   });
 }

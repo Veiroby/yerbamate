@@ -84,6 +84,8 @@ export default async function AdminShippingPage({ searchParams }: AdminShippingP
             const pickupPrice = Number.parseFloat(
               formData.get("localPickupPrice")?.toString() ?? "0",
             );
+            const fuelRaw = formData.get("smartpostiFuelSurcharge")?.toString()?.trim();
+            const fuelParsed = fuelRaw ? Number.parseFloat(fuelRaw) : NaN;
             await saveShippingSettings({
               freeShippingThreshold: Number.isFinite(freeShippingThreshold)
                 ? freeShippingThreshold
@@ -91,6 +93,7 @@ export default async function AdminShippingPage({ searchParams }: AdminShippingP
               freeShippingCurrency,
               dpdPriceByCountry,
               euRegisteredParcelRates,
+              smartpostiFuelSurcharge: Number.isFinite(fuelParsed) ? fuelParsed : null,
               localPickup: {
                 enabled: formData.get("localPickupEnabled") === "on",
                 name: formData.get("localPickupName")?.toString() ?? "",
@@ -188,6 +191,28 @@ export default async function AdminShippingPage({ searchParams }: AdminShippingP
                 className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
               />
             </label>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="flex flex-col gap-1 text-xs text-zinc-600">
+              SmartPosti fuel surcharge (decimal, e.g. 0.2278)
+              <input
+                type="number"
+                name="smartpostiFuelSurcharge"
+                step="0.0001"
+                min="0"
+                placeholder="0.2278"
+                defaultValue={
+                  settings.smartpostiFuelSurcharge != null
+                    ? String(settings.smartpostiFuelSurcharge)
+                    : ""
+                }
+                className="rounded-xl border border-zinc-300 px-3 py-2 text-sm"
+              />
+            </label>
+            <p className="self-end text-xs text-zinc-500">
+              Leave empty to use SMARTPOSTI_FUEL_SURCHARGE or the 22.78% default.
+              Applies to Home Parcel and Express Business Day.
+            </p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
             <label className="flex flex-col gap-1 text-xs text-zinc-600">
