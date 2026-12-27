@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { OrderStatus } from "@/app/generated/prisma/client";
 import { DpdLabelButton } from "./dpd-label-button";
+import { SmartPostiLabelButton } from "./smartposti-label-button";
 import {
   AdminBadge,
   formatOrderStatus,
@@ -26,6 +27,13 @@ type ShippingAddress = {
   country?: string;
   dpdPickupPointId?: string;
   dpdPickupPointName?: string;
+  shippingMethodId?: string;
+  shippingMethodName?: string;
+  smartpostiPickupPointId?: string;
+  smartpostiPickupPointName?: string;
+  smartpostiService?: string;
+  smartpostiWeightKg?: number;
+  smartpostiParcelCount?: number;
 };
 
 export type AdminSerializedOrder = {
@@ -59,6 +67,9 @@ export type AdminSerializedOrder = {
   dpdLabelPdf: boolean;
   dpdTrackingNumber: string | null;
   dpdShipmentId: string | null;
+  smartpostiLabelPdf: boolean;
+  smartpostiTrackingNumber: string | null;
+  smartpostiShipmentId: string | null;
   items: { id: string; productName: string; quantity: number; total: number; isPreorder?: boolean }[];
 };
 
@@ -120,6 +131,9 @@ export function AdminOrdersList({ orders }: { orders: AdminSerializedOrder[] }) 
       {orders.map((order) => {
         const shippingAddress = order.shippingAddress;
         const isDpdOrder = !!shippingAddress?.dpdPickupPointId;
+        const isSmartPostiOrder =
+          !!shippingAddress?.smartpostiPickupPointId ||
+          (shippingAddress?.shippingMethodId ?? "").startsWith("smartposti-");
         const billingText = formatBillingSnapshot(order.billingAddress);
         const isNew = isNewOrder(order.createdAt, order.archived);
         const expanded = expandedId === order.id;
@@ -407,8 +421,38 @@ export function AdminOrdersList({ orders }: { orders: AdminSerializedOrder[] }) 
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div>
                         <p className="font-medium text-zinc-700">
-                          {isDpdOrder ? "📦 DPD Pickup" : "🚚 Delivery"}
+                          {isDpdOrder
+                            ? "📦 DPD Pickup"
+                            : isSmartPostiOrder
+                              ? "📦 SmartPosti"
+                              : "🚚 Delivery"}
                         </p>
+                        {isSmartPostiOrder && (
+                          <>
+                            <p className="text-zinc-600">
+                              {shippingAddress.shippingMethodName ?? shippingAddress.smartpostiService}
+                            </p>
+                            <p className="text-zinc-500">
+                              {shippingAddress.country}
+                              {shippingAddress.smartpostiWeightKg != null
+                                ? ` · ${shippingAddress.smartpostiWeightKg} kg`
+                                : ""}
+                              {shippingAddress.smartpostiParcelCount != null
+                                ? ` · ${shippingAddress.smartpostiParcelCount} parcel(s)`
+                                : ""}
+                            </p>
+                            {shippingAddress.smartpostiPickupPointName ? (
+                              <>
+                                <p className="mt-1 text-zinc-600">
+                                  {shippingAddress.smartpostiPickupPointName}
+                                </p>
+                                <p className="text-zinc-500">
+                                  ID: {shippingAddress.smartpostiPickupPointId}
+                                </p>
+                              </>
+                            ) : null}
+                          </>
+                        )}
                         {isDpdOrder && (
                           <>
                             <p className="text-zinc-600">
@@ -427,7 +471,7 @@ export function AdminOrdersList({ orders }: { orders: AdminSerializedOrder[] }) 
                             </p>
                           </>
                         )}
-                        {!isDpdOrder && (
+                        {!isDpdOrder && !isSmartPostiOrder && (
                           <>
                             <p className="text-zinc-600">{shippingAddress.name}</p>
                             <p className="text-zinc-500">
@@ -448,6 +492,14 @@ export function AdminOrdersList({ orders }: { orders: AdminSerializedOrder[] }) 
                           hasLabel={order.dpdLabelPdf}
                           trackingNumber={order.dpdTrackingNumber}
                           shipmentId={order.dpdShipmentId}
+                        />
+                      )}
+                      {isSmartPostiOrder && (
+                        <SmartPostiLabelButton
+                          orderId={order.id}
+                          orderNumber={order.orderNumber}
+                          hasLabel={order.smartpostiLabelPdf}
+                          trackingNumber={order.smartpostiTrackingNumber}
                         />
                       )}
                     </div>

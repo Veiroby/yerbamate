@@ -9,6 +9,8 @@ type ShippingMethod = {
   name: string;
   amount: number;
   estimatedDays?: number | null;
+  estimatedDaysLabel?: string | null;
+  parcelCount?: number | null;
 };
 
 type Props = {
@@ -72,9 +74,14 @@ export function CartShippingPreview({ subtotal, currency, freeShipping = false }
               <span className="flex items-center gap-2">
                 <span className="text-xs font-medium text-gray-800">
                   {method.name}
-                  {method.estimatedDays != null ? (
+                  {method.estimatedDaysLabel || method.estimatedDays != null ? (
                     <span className="ml-1 font-normal text-gray-500">
-                      · {method.estimatedDays} days
+                      · {method.estimatedDaysLabel ?? method.estimatedDays} days
+                    </span>
+                  ) : null}
+                  {method.parcelCount != null && method.parcelCount > 1 ? (
+                    <span className="ml-1 font-normal text-gray-500">
+                      · {method.parcelCount} parcels
                     </span>
                   ) : null}
                 </span>

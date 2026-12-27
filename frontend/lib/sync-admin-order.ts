@@ -9,6 +9,9 @@ type Address = {
   postalCode?: string;
   country?: string;
   dpdPickupPointId?: string;
+  smartpostiPickupPointId?: string;
+  shippingMethodId?: string;
+  shippingMethodName?: string;
 };
 
 function supabaseConfig(): { url: string; key: string } | null {
@@ -48,6 +51,9 @@ function paymentMethod(method: string): string {
 
 function shippingMethod(address: Address | null): string {
   if (address?.dpdPickupPointId) return "DPD parcel machine";
+  if (address?.smartpostiPickupPointId || address?.shippingMethodId?.startsWith("smartposti-")) {
+    return address.shippingMethodName || "SmartPosti";
+  }
   const line = address?.line1 ?? "";
   if (line.includes("Saņemšana") || line.includes("Local pick-up")) return "Local pickup";
   return "Delivery";

@@ -4,6 +4,10 @@ import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { DPD_PARCEL_MACHINE_METHOD_ID } from "@/lib/shipping/dpd-constants";
 import { LOCAL_PICKUP_METHOD_ID } from "@/lib/shipping/local-pickup";
+import {
+  isSmartPostiPostalMethodId,
+  SMARTPOSTI_POSTAL_METHOD_ID,
+} from "@/lib/shipping/smartposti-constants";
 import { useCart } from "@/lib/cart-context";
 
 type ShippingOption = {
@@ -11,8 +15,12 @@ type ShippingOption = {
   name: string;
   amount: number;
   estimatedDays?: number | null;
+  estimatedDaysLabel?: string | null;
   pickupAddress?: string | null;
   instructions?: string | null;
+  parcelCount?: number | null;
+  chargeableKg?: number | null;
+  requiresPickupPoint?: boolean;
 };
 
 type PickupPoint = {
@@ -31,6 +39,11 @@ function ParcelPicker({
   onSelect,
   required,
   locale,
+  idFieldName = "dpdPickupPointId",
+  nameFieldName = "dpdPickupPointName",
+  inputId = "parcel-picker-input",
+  listId = "parcel-list",
+  pickupLabel,
 }: {
   pickupPoints: PickupPoint[];
   pickupLoading: boolean;
@@ -38,6 +51,11 @@ function ParcelPicker({
   onSelect: (id: string) => void;
   required: boolean;
   locale?: "lv" | "en";
+  idFieldName?: string;
+  nameFieldName?: string;
+  inputId?: string;
+  listId?: string;
+  pickupLabel?: string;
 }) {
   const isLv = locale === "lv";
   const [open, setOpen] = useState(false);
@@ -138,7 +156,7 @@ function ParcelPicker({
   return (
     <div className="rounded-xl border border-gray-200 bg-gray-50/80 p-3">
       <label className="block text-xs font-medium text-gray-700">
-        {isLv ? "Izvēlieties pakomātu" : "Choose parcel machine"}
+        {pickupLabel ?? (isLv ? "Izvēlieties pakomātu" : "Choose parcel machine")}
       </label>
       {pickupLoading ? (
         <p className="mt-1 text-xs text-zinc-500">
@@ -156,8 +174,8 @@ function ParcelPicker({
             role="combobox"
             aria-expanded={open}
             aria-autocomplete="list"
-            aria-controls="parcel-list"
-            id="parcel-picker-input"
+            aria-controls={listId}
+            id={inputId}
             placeholder={
               isLv
                 ? "Ievadiet, lai meklētu, vai noklikšķiniet, lai pārlūkotu…"
@@ -174,17 +192,17 @@ function ParcelPicker({
             }}
             className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-black focus:outline-none focus:ring-1 focus:ring-black"
           />
-          <input type="hidden" name="dpdPickupPointId" value={selectedPickupId} />
+          <input type="hidden" name={idFieldName} value={selectedPickupId} />
           <input
             type="hidden"
-            name="dpdPickupPointName"
+            name={nameFieldName}
             value={selected?.name ?? ""}
           />
           {open && dropdownRect && typeof document !== "undefined" &&
             createPortal(
               <div
                 ref={listRef}
-                id="parcel-list"
+                id={listId}
                 role="listbox"
                 className="rounded-lg border border-gray-200 bg-white shadow-lg"
                 style={{
@@ -283,6 +301,7 @@ export function ShippingMethodSelector({
   const [pickupLoading, setPickupLoading] = useState(false);
 
   const isDpdSelected = selectedId === DPD_PARCEL_MACHINE_METHOD_ID;
+  const isSmartPostiLockerSelected = isSmartPostiPostalMethodId(selectedId);
   const shownAmount = (amount: number) => (freeShipping ? 0 : amount);
 
   const handleMethodChange = (methodId: string) => {
@@ -292,16 +311,22 @@ export function ShippingMethodSelector({
 
   const dpdMethod = methods.find((m) => m.id === DPD_PARCEL_MACHINE_METHOD_ID);
   const pickupMethod = methods.find((m) => m.id === LOCAL_PICKUP_METHOD_ID);
+  const smartPostiLocker = methods.find((m) => m.id === SMARTPOSTI_POSTAL_METHOD_ID);
   const otherMethods = methods.filter(
-    (m) => m.id !== DPD_PARCEL_MACHINE_METHOD_ID && m.id !== LOCAL_PICKUP_METHOD_ID,
+    (m) =>
+      m.id !== DPD_PARCEL_MACHINE_METHOD_ID &&
+      m.id !== LOCAL_PICKUP_METHOD_ID &&
+      m.id !== SMARTPOSTI_POSTAL_METHOD_ID,
   );
-  const pairCards = [pickupMethod, dpdMethod].filter(
+  const pairCards = [pickupMethod, dpdMethod, smartPostiLocker].filter(
     (m): m is ShippingOption => m !== undefined,
   );
   const pairGridClass =
-    pairCards.length >= 2
-      ? "grid min-w-0 grid-cols-2 gap-3"
-      : "grid min-w-0 grid-cols-1 gap-3";
+    pairCards.length >= 3
+      ? "grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+      : pairCards.length >= 2
+        ? "grid min-w-0 grid-cols-2 gap-3"
+        : "grid min-w-0 grid-cols-1 gap-3";
 
   const shortDeliveryTitle = (m: ShippingOption) => {
     if (m.id === LOCAL_PICKUP_METHOD_ID) {
@@ -309,6 +334,9 @@ export function ShippingMethodSelector({
     }
     if (m.id === DPD_PARCEL_MACHINE_METHOD_ID) {
       return locale === "lv" ? "DPD" : "DPD";
+    }
+    if (m.id === SMARTPOSTI_POSTAL_METHOD_ID) {
+      return locale === "lv" ? "SmartPosti" : "SmartPosti";
     }
     return m.name;
   };
@@ -360,16 +388,17 @@ export function ShippingMethodSelector({
   }, [methods, selectedId, onShippingCostChange, freeShipping]);
 
   useEffect(() => {
-    if (!isDpdSelected || !country) {
+    if ((!isDpdSelected && !isSmartPostiLockerSelected) || !country) {
       setPickupPoints([]);
       setSelectedPickupId("");
       return;
     }
     let cancelled = false;
     setPickupLoading(true);
-    fetch(
-      `/api/shipping/dpd/pickup-points?country=${encodeURIComponent(country)}`,
-    )
+    const endpoint = isSmartPostiLockerSelected
+      ? `/api/shipping/smartposti/pickup-points?country=${encodeURIComponent(country)}`
+      : `/api/shipping/dpd/pickup-points?country=${encodeURIComponent(country)}`;
+    fetch(endpoint)
       .then((res) => res.json())
       .then((data) => {
         if (cancelled) return;
@@ -382,7 +411,7 @@ export function ShippingMethodSelector({
     return () => {
       cancelled = true;
     };
-  }, [isDpdSelected, country]);
+  }, [isDpdSelected, isSmartPostiLockerSelected, country]);
 
   if (loading) {
     return (
@@ -441,9 +470,13 @@ export function ShippingMethodSelector({
                       {method.id === LOCAL_PICKUP_METHOD_ID
                         ? method.pickupAddress ||
                           (locale === "lv" ? "Saņemšana uz vietas" : "Local pick-up")
-                        : locale === "lv"
-                          ? "Piegāde uz pakomātu"
-                          : "Parcel machine delivery"}
+                        : method.id === SMARTPOSTI_POSTAL_METHOD_ID
+                          ? locale === "lv"
+                            ? "SmartPosti pakomāts"
+                            : "SmartPosti parcel locker"
+                          : locale === "lv"
+                            ? "Piegāde uz pakomātu"
+                            : "Parcel machine delivery"}
                     </span>
                     {method.id === LOCAL_PICKUP_METHOD_ID && method.instructions ? (
                       <span className="mt-0.5 block text-xs leading-snug text-gray-500">
@@ -462,11 +495,13 @@ export function ShippingMethodSelector({
                 </span>
                 <span className="text-sm font-semibold text-black">
                   {currency} {shownAmount(method.amount).toFixed(2)}
-                  {method.estimatedDays && method.id === DPD_PARCEL_MACHINE_METHOD_ID ? (
+                  {(method.estimatedDaysLabel || method.estimatedDays) &&
+                  (method.id === DPD_PARCEL_MACHINE_METHOD_ID ||
+                    method.id === SMARTPOSTI_POSTAL_METHOD_ID) ? (
                     <span className="ml-1 text-xs font-normal text-gray-500">
                       {locale === "lv"
-                        ? `· ~${method.estimatedDays} d.`
-                        : `· ~${method.estimatedDays} bd`}
+                        ? `· ~${method.estimatedDaysLabel ?? method.estimatedDays} d.`
+                        : `· ~${method.estimatedDaysLabel ?? method.estimatedDays} bd`}
                     </span>
                   ) : null}
                 </span>
@@ -498,11 +533,11 @@ export function ShippingMethodSelector({
                 />
                 <span>
                   {method.name}
-                  {method.estimatedDays ? (
+                  {method.estimatedDaysLabel || method.estimatedDays ? (
                     <span className="ml-1 text-xs text-gray-500">
                       {locale === "lv"
-                        ? `(${method.estimatedDays} darbadienas)`
-                        : `(${method.estimatedDays} business days)`}
+                        ? `(${method.estimatedDaysLabel ?? method.estimatedDays} darbadienas)`
+                        : `(${method.estimatedDaysLabel ?? method.estimatedDays} business days)`}
                     </span>
                   ) : null}
                 </span>
@@ -523,6 +558,23 @@ export function ShippingMethodSelector({
           onSelect={setSelectedPickupId}
           required={isDpdSelected}
           locale={locale}
+          pickupLabel={locale === "lv" ? "Izvēlieties DPD pakomātu" : "Choose DPD parcel machine"}
+        />
+      )}
+
+      {isSmartPostiLockerSelected && (
+        <ParcelPicker
+          pickupPoints={pickupPoints}
+          pickupLoading={pickupLoading}
+          selectedPickupId={selectedPickupId}
+          onSelect={setSelectedPickupId}
+          required={isSmartPostiLockerSelected}
+          locale={locale}
+          idFieldName="smartpostiPickupPointId"
+          nameFieldName="smartpostiPickupPointName"
+          inputId="smartposti-parcel-picker-input"
+          listId="smartposti-parcel-list"
+          pickupLabel={locale === "lv" ? "Izvēlieties SmartPosti pakomātu" : "Choose SmartPosti parcel locker"}
         />
       )}
     </section>

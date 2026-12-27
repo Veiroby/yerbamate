@@ -4,6 +4,7 @@ import { getAvailableShippingMethods } from "./service";
 import { LP_REGISTERED_PREFIX } from "./latvijas-pasts-eu-rates";
 import { DEFAULT_LOCAL_PICKUP } from "./local-pickup";
 import { getShippingSettings } from "./settings";
+import { SMARTPOSTI_HOME_METHOD_ID, SMARTPOSTI_POSTAL_METHOD_ID } from "./smartposti-constants";
 
 vi.mock("./settings", async () => {
   const { mergeEuRegisteredParcelRates } = await import("./latvijas-pasts-eu-rates");
@@ -16,6 +17,7 @@ vi.mock("./settings", async () => {
       euRegisteredParcelRatesRaw: null,
       euRegisteredParcelRates: mergeEuRegisteredParcelRates(null),
       localPickup: { ...DEFAULT_LOCAL_PICKUP },
+      smartpostiFuelSurcharge: null,
     })),
     saveShippingSettings: vi.fn(),
   };
@@ -72,9 +74,22 @@ describe("shipping service", () => {
     });
   });
 
-  it("returns no methods for unsupported countries (e.g. GB)", async () => {
+  it("returns SmartPosti Express Business Day for GB", async () => {
     const methods = await getAvailableShippingMethods(
       { country: "GB" },
+      { id: "cart1" },
+      null,
+      "en",
+    );
+
+    const express = methods.find((m) => m.id === "smartposti-express-business-day");
+    expect(express).toBeDefined();
+    expect(express?.amount).toBeGreaterThan(0);
+  });
+
+  it("returns no methods for unsupported countries (e.g. US already has a zone; XX has none)", async () => {
+    const methods = await getAvailableShippingMethods(
+      { country: "XX" },
       { id: "cart1" },
     );
 
@@ -95,7 +110,7 @@ describe("shipping service", () => {
   });
 
   it("uses the up-to-500g band for Germany when cart total mass is 500 g", async () => {
-    vi.mocked(prisma.cartItem.findMany).mockResolvedValueOnce([
+    vi.mocked(prisma.cartItem.findMany).mockResolvedValue([
       {
         quantity: 1,
         product: { shippingWeightKg: 0.5, weight: null },
@@ -130,6 +145,7 @@ describe("shipping service", () => {
         price: 1.5,
         instructions: "Ring the bell",
       },
+      smartpostiFuelSurcharge: null,
     });
 
     const methods = await getAvailableShippingMethods(
@@ -155,6 +171,7 @@ describe("shipping service", () => {
       euRegisteredParcelRatesRaw: null,
       euRegisteredParcelRates: {},
       localPickup: { ...DEFAULT_LOCAL_PICKUP, enabled: false },
+      smartpostiFuelSurcharge: null,
     });
 
     const methods = await getAvailableShippingMethods(
@@ -164,5 +181,48 @@ describe("shipping service", () => {
       "lv",
     );
     expect(methods.some((m) => m.id === "local-pickup")).toBe(false);
+  });
+
+  it("adds SmartPosti postal and home options for Latvia with default 0.5 kg unit weight", async () => {
+    vi.mocked(prisma.cartItem.findMany).mockResolvedValue([
+      {
+        quantity: 1,
+        product: { shippingWeightKg: null, weight: null },
+      } as never,
+    ]);
+
+    const methods = await getAvailableShippingMethods(
+      { country: "LV" },
+      { id: "cart1" },
+      null,
+      "en",
+    );
+
+    const postal = methods.find((m) => m.id === SMARTPOSTI_POSTAL_METHOD_ID);
+    const home = methods.find((m) => m.id === SMARTPOSTI_HOME_METHOD_ID);
+    expect(postal?.amount).toBe(2.18);
+    expect(home?.amount).toBe(4.46);
+    expect(methods.some((m) => m.id === "dpd-parcel-machine")).toBe(true);
+  });
+
+  it("zeros SmartPosti shipping when the free-shipping threshold is met", async () => {
+    vi.mocked(getShippingSettings).mockResolvedValueOnce({
+      freeShippingThreshold: 100,
+      freeShippingCurrency: "EUR",
+      dpdPriceByCountry: { LV: 4.99, EE: 5.99, LT: 4.99 },
+      euRegisteredParcelRatesRaw: null,
+      euRegisteredParcelRates: {},
+      localPickup: { ...DEFAULT_LOCAL_PICKUP },
+      smartpostiFuelSurcharge: null,
+    });
+
+    const methods = await getAvailableShippingMethods(
+      { country: "DE" },
+      { id: "cart1" },
+      100,
+      "en",
+    );
+    const express = methods.find((m) => m.id === "smartposti-express-business-day");
+    expect(express?.amount).toBe(0);
   });
 });

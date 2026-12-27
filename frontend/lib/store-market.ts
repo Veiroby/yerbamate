@@ -79,6 +79,8 @@ const LV_ACCUSATIVE: Record<string, string> = {
   ES: "Spāniju",
   SE: "Zviedriju",
   GB: "Apvienoto Karalisti",
+  NO: "Norvēģiju",
+  CH: "Šveici",
 };
 
 export function isShipToCountry(value: string | null | undefined): value is CountryCode {
