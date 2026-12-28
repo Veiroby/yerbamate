@@ -629,9 +629,11 @@
   "preorder.step2Title": "Pay",
   "preorder.step2Text": "Add your pick to the cart and pay for your pre-order right away, through the normal checkout.",
   "preorder.step3Title": "Receive",
-  "preorder.step3Text": "Orders ship after the campaign ends.",
+  "preorder.step3Text": "Special pre-order arriving from Argentina. Items arrive in February — estimated shipping date: February 14.",
   "preorder.filterLabel": "Filter",
   "preorder.badge": "Pre-order",
+  "preorder.shipsHint": "Ships Feb 14",
+  "preorder.shippingNotice": "Special pre-order arriving from Argentina. Items arrive in February — estimated shipping date: February 14.",
   "preorder.metaTitle": "Pre-order | YerbaTea",
-  "preorder.metaDescription": "A limited Argentine collection of mate gourds and bombillas — pre-order until 31 January 2027."
+  "preorder.metaDescription": "A limited Argentine collection of mate gourds and bombillas — pre-order until 31 January 2027. Estimated shipping: February 14."
 }

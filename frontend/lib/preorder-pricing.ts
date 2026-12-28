@@ -58,6 +58,8 @@ export type PreorderCopy = {
   howTitle: string;
   filterLabel: string;
   badge: string;
+  shipsHint: string;
+  shippingNotice: string;
   steps: { title: string; text: string }[];
 };
 
@@ -66,9 +68,44 @@ export const PREORDER_TIMEZONE = "Europe/Riga";
 export const DEFAULT_PREORDER_ENDS_AT = "2027-01-31T21:59:59.000Z";
 
 export const DEFAULT_SHIPPING_ESTIMATE = {
-  lv: "Pasūtījumi tiek nosūtīti pēc kampaņas beigām.",
-  en: "Orders ship after the campaign ends.",
+  lv: "Speciālais priekšpasūtījums no Argentīnas. Preces ieradīsies februārī — plānotā izsūtīšana 14. februārī.",
+  en: "Special pre-order arriving from Argentina. Items arrive in February — estimated shipping date: February 14.",
 } as const;
+
+export const PREORDER_SHIPPING_NOTICE = DEFAULT_SHIPPING_ESTIMATE;
+
+export const PREORDER_SHIPS_HINT = {
+  lv: "Izsūtīšana 14. feb.",
+  en: "Ships Feb 14",
+} as const;
+
+export const PREORDER_PRICE_PER_PIECE = {
+  lv: "Cena par 1 gab.",
+  en: "Price per piece",
+} as const;
+
+/** Product-specific copy without the shared shipping / per-piece notes. */
+export function preorderDescriptionLead(description: string): string {
+  return description.split(/\n\s*\n/)[0]?.trim() || description.trim();
+}
+
+/** Keep the item story, then the Argentina / 14 February notice (and per-piece price for bombillas). */
+export function withPreorderStorefrontCopy(
+  description: string,
+  locale: "lv" | "en",
+  soldAs: SoldAs = "item",
+): string {
+  const notice = PREORDER_SHIPPING_NOTICE[locale];
+  const piece = PREORDER_PRICE_PER_PIECE[locale];
+  let text = description.trim();
+  if (!text.includes(notice)) {
+    text = text ? `${text}\n\n${notice}` : notice;
+  }
+  if (soldAs === "piece" && !text.includes(piece)) {
+    text = `${text}\n\n${piece}`;
+  }
+  return text;
+}
 
 export type CountdownParts = {
   days: number;

@@ -17,9 +17,10 @@ type Props = {
   images: GalleryImage[];
   emptyLabel: string;
   soldOutLabel?: string | null;
+  imageFit?: "cover" | "contain";
 };
 
-export function ProductGallery({ images, emptyLabel, soldOutLabel }: Props) {
+export function ProductGallery({ images, emptyLabel, soldOutLabel, imageFit = "cover" }: Props) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
 
@@ -59,7 +60,7 @@ export function ProductGallery({ images, emptyLabel, soldOutLabel }: Props) {
               src={image.url}
               alt={image.alt}
               fill
-              className="object-cover"
+              className={imageFit === "contain" ? "object-contain p-6" : "object-cover"}
               sizes="(max-width: 1024px) 100vw, 620px"
               priority={image.id === images[0]?.id}
               unoptimized
@@ -93,7 +94,7 @@ export function ProductGallery({ images, emptyLabel, soldOutLabel }: Props) {
               }`}
             >
               <span className="relative block h-full w-full">
-                <Image src={image.url} alt="" fill className="object-cover" sizes="72px" unoptimized />
+                <Image src={image.url} alt="" fill className={imageFit === "contain" ? "object-contain" : "object-cover"} sizes="72px" unoptimized />
               </span>
             </button>
           ))}

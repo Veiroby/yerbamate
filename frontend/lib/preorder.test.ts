@@ -4,10 +4,14 @@ import { APPROVED_PREORDER_EUR, BROWN_LABEL_SLUGS, preorderCatalog } from "@/lib
 import {
   countdownRemaining,
   DEFAULT_PREORDER_ENDS_AT,
+  PREORDER_PRICE_PER_PIECE,
+  PREORDER_SHIPPING_NOTICE,
+  preorderDescriptionLead,
   preorderSurfaceVisible,
   publishedPreorderPrice,
   rigaLocalToUtc,
   utcToRigaInput,
+  withPreorderStorefrontCopy,
 } from "@/lib/preorder-pricing";
 
 describe("pre-order campaign", () => {
@@ -65,6 +69,19 @@ describe("pre-order campaign", () => {
     }
   });
 
+  it("adds the Argentina February 14 shipping notice to every pre-order description", () => {
+    for (const product of preorderCatalog()) {
+      expect(product.description.lv).toContain(PREORDER_SHIPPING_NOTICE.lv);
+      expect(product.description.en).toContain(PREORDER_SHIPPING_NOTICE.en);
+      expect(preorderDescriptionLead(product.description.lv)).not.toContain("14. februārī");
+      if (product.soldAs === "piece") {
+        expect(product.description.lv).toContain(PREORDER_PRICE_PER_PIECE.lv);
+        expect(product.description.en).toContain(PREORDER_PRICE_PER_PIECE.en);
+      }
+    }
+    expect(withPreorderStorefrontCopy("Short copy.", "en")).toContain(PREORDER_SHIPPING_NOTICE.en);
+  });
+
   it("ships the approved EUR prices and no Argentine peso amounts", () => {
     const raw = readFileSync(new URL("../data/preorder-products.json", import.meta.url), "utf8");
     const migration = readFileSync(
@@ -89,5 +106,20 @@ describe("pre-order campaign", () => {
     }
     expect(migration).toContain('"priceEUR" IS NULL');
     expect(migration.match(/UPDATE "Product"/g)).toHaveLength(26);
+  });
+
+  it("updates pre-order descriptions without touching prices", () => {
+    const migration = readFileSync(
+      new URL("../prisma/migrations/20261228210000_preorder_shipping_descriptions/migration.sql", import.meta.url),
+      "utf8",
+    );
+    expect(migration).toContain(PREORDER_SHIPPING_NOTICE.lv);
+    expect(migration).toContain(PREORDER_SHIPPING_NOTICE.en);
+    expect(migration).not.toMatch(/"price"/);
+    expect(migration).not.toMatch(/"priceEUR"/);
+    expect(migration.match(/UPDATE "Product"/g)).toHaveLength(26);
+    for (const product of preorderCatalog()) {
+      expect(migration).toContain(`"preorderCode" = '${product.id}'`);
+    }
   });
 });

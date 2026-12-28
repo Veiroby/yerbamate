@@ -3,7 +3,12 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { chargedUnitPrice } from "@/lib/product-price";
 import { getInventoryStockBySlug, onHandFromVariants } from "@/lib/shelf-stock";
-import { campaignHasEnded, publishedPreorderPrice } from "@/lib/preorder-pricing";
+import {
+  campaignHasEnded,
+  preorderDescriptionLead,
+  publishedPreorderPrice,
+  withPreorderStorefrontCopy,
+} from "@/lib/preorder-pricing";
 import { getPreorderCampaign, localizedProductName } from "@/lib/preorder";
 import { getCurrentUser } from "@/lib/auth";
 import { hasAdminAccess } from "@/lib/admin-access";
@@ -191,10 +196,16 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const bottleDeposit = product.bottleDeposit != null ? Number(product.bottleDeposit) : 0;
   const payPrice = chargedUnitPrice(price, bottleDeposit);
 
-  const localizedDescription =
+  const rawDescription =
     locale === "lv"
       ? product.descriptionLv ?? product.descriptionEn ?? product.description ?? null
       : product.descriptionEn ?? product.descriptionLv ?? product.description ?? null;
+  const localizedDescription = product.isPreorder
+    ? withPreorderStorefrontCopy(rawDescription ?? "", locale, product.soldAs === "piece" ? "piece" : "item")
+    : rawDescription;
+  const descriptionPreview = product.isPreorder
+    ? preorderDescriptionLead(localizedDescription ?? "")
+    : localizedDescription;
 
   const yerbaLead =
     locale === "lv" && isYerbaMateCategory(product.category?.slug)
@@ -215,9 +226,9 @@ export default async function ProductPage({ params }: ProductPageProps) {
         ? enYerbaImageAlt(product.name, alt)
         : alt ?? product.name;
 
-  const productBundles = bundleOffers.filter(
-    (b) => b.productId === product.id || b.productId === null,
-  );
+  const productBundles = product.isPreorder
+    ? []
+    : bundleOffers.filter((b) => b.productId === product.id || b.productId === null);
   const currencySymbol = product.currency === "EUR" ? "€" : product.currency;
   const formatAmount = (amount: number) => (Math.round(amount * 100) / 100).toFixed(2);
 
@@ -293,7 +304,9 @@ export default async function ProductPage({ params }: ProductPageProps) {
         <nav aria-label="Breadcrumb" className="text-[11px] text-muted lg:text-[12px]">
           <Link href={prefix} className="store-link">{t("common.home")}</Link>
           <span>{"  /  "}</span>
-          <Link href={`${prefix}/products`} className="store-link">{t("product.shop")}</Link>
+          <Link href={product.isPreorder ? `${prefix}/preorder` : `${prefix}/products`} className="store-link">
+            {product.isPreorder ? t("preorder.nav") : t("product.shop")}
+          </Link>
           <span>{"  /  "}</span>
           <span>{displayName}</span>
         </nav>
@@ -311,6 +324,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
               }))}
               emptyLabel={t("product.productImage")}
               soldOutLabel={product.isPreorder ? (preorderEnded ? t("preorder.ended") : null) : soldOut ? t("product.soldOut") : null}
+              imageFit={product.isPreorder ? "contain" : "cover"}
             />
           </div>
 
@@ -325,7 +339,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
             <p className="text-[16px] leading-[1.55] text-muted">
               {yerbaLead
                 ? yerbaLead
-                : (localizedDescription ?? t("product.noDescription")).slice(0, 220)}
+                : (descriptionPreview ?? t("product.noDescription")).slice(0, 220)}
             </p>
             <div className="flex items-baseline gap-[18px]">
               <p className="text-[28px] leading-[1.55] text-forest">
@@ -343,9 +357,13 @@ export default async function ProductPage({ params }: ProductPageProps) {
               </p>
             ) : null}
             {product.isPreorder ? (
-              <p className="text-[12px] text-muted">
-                {preorderEnded ? t("preorder.ended") : t("preorder.badge")}
-              </p>
+              <div className="border border-forest/15 bg-sage/50 px-4 py-3.5">
+                <p className="text-[10px] uppercase tracking-[1.4px] text-forest">{t("preorder.badge")}</p>
+                <p className="mt-1.5 text-[14px] leading-[1.55] text-forest">{t("preorder.shippingNotice")}</p>
+                <p className="mt-1 text-[12px] text-muted">
+                  {preorderEnded ? t("preorder.ended") : t("preorder.endsOn")}
+                </p>
+              </div>
             ) : !soldOut ? (
               <p className="text-[12px] text-muted">
                 {stockLabel === "in_stock" ? t("product.inStock") : t("product.getIn57Days")}
@@ -390,6 +408,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 quantityLeft={product.isPreorder ? 99 : quantityLeft}
                 price={product.isPreorder ? (preorderPrice ?? payPrice) : payPrice}
                 currency={product.currency}
+                addLabel={product.isPreorder ? t("preorder.cta") : undefined}
+                hideStockHint={product.isPreorder}
               />
             ) : (
               <button
@@ -407,7 +427,9 @@ export default async function ProductPage({ params }: ProductPageProps) {
             )}
 
             <p className="text-[12px] text-muted">{t("design.shippingNote")}</p>
-            <p className="text-[12px] text-muted">{t("product.shipsIn12Days")}</p>
+            <p className="text-[12px] text-muted">
+              {product.isPreorder ? t("preorder.shippingNotice") : t("product.shipsIn12Days")}
+            </p>
 
             <div className="border-b border-border-divider py-[18px]">
               <h2 className="font-display text-[25px] font-medium leading-[1.03] text-forest">{t("design.storyTitle")}</h2>
