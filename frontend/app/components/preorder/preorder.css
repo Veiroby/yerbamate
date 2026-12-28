@@ -498,8 +498,18 @@
 
 .ym-preorder .pcard-btn[aria-disabled="true"],
 .ym-preorder .pcard-btn:disabled {
-  opacity: 0.55;
+  background: #e4e2dc;
+  border-color: #c5c3bd;
+  color: #5a5a56;
   cursor: not-allowed;
+  opacity: 1;
+}
+
+.ym-preorder .pcard-btn[aria-disabled="true"]:hover,
+.ym-preorder .pcard-btn:disabled:hover {
+  background: #e4e2dc;
+  border-color: #c5c3bd;
+  color: #5a5a56;
 }
 
 .ym-preorder .pcard-arrow {

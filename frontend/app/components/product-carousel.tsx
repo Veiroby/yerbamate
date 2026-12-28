@@ -15,6 +15,9 @@ export type ProductCard = {
   imageUrl: string | null;
   imageAlt: string | null;
   quantityLeft: number;
+  focalX?: number;
+  focalY?: number;
+  zoom?: number;
 };
 
 function CarouselAddToCartButtons({ productId, productName }: { productId: string; productName: string }) {
@@ -91,29 +94,16 @@ function CarouselProductCard({ product }: { product: ProductCard }) {
               className="object-cover"
               sizes="300px"
               unoptimized
-              style={
-                (product as any).focalX != null &&
-                (product as any).focalY != null
-                  ? {
-                      objectPosition: `${Math.round(
-                        (product as any).focalX * 100,
-                      )}% ${Math.round(
-                        (product as any).focalY * 100,
-                      )}%`,
-                      transform:
-                        typeof (product as any).zoom === "number" &&
-                        (product as any).zoom !== 1
-                          ? `scale(${(product as any).zoom})`
-                          : undefined,
-                    }
-                  : {
-                      transform:
-                        typeof (product as any).zoom === "number" &&
-                        (product as any).zoom !== 1
-                          ? `scale(${(product as any).zoom})`
-                          : undefined,
-                    }
-              }
+              style={{
+                objectPosition:
+                  product.focalX != null && product.focalY != null
+                    ? `${Math.round(product.focalX * 100)}% ${Math.round(product.focalY * 100)}%`
+                    : "center",
+                transform:
+                  typeof product.zoom === "number" && product.zoom !== 1
+                    ? `scale(${product.zoom})`
+                    : undefined,
+              }}
             />
           ) : (
             <div className="flex h-full items-center justify-center text-stone-400">
@@ -148,7 +138,18 @@ function CarouselProductCard({ product }: { product: ProductCard }) {
           </p>
         </div>
       </Link>
-      {!soldOut && (
+      {soldOut ? (
+        <div className="px-4 pb-4">
+          <button
+            type="button"
+            disabled
+            aria-disabled="true"
+            className="btn-sold-out rounded-2xl py-2 text-xs font-medium"
+          >
+            Sold out
+          </button>
+        </div>
+      ) : (
         <CarouselAddToCartButtons productId={product.id} productName={product.name} />
       )}
     </div>

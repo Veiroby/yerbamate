@@ -239,7 +239,7 @@
   flex-shrink: 0;
 }
 
-.addBtn:hover {
+.addBtn:hover:not(:disabled) {
   background: #9e3c24;
 }
 
@@ -248,7 +248,7 @@
   outline-offset: 3px;
 }
 
-.addBtn:active {
+.addBtn:active:not(:disabled) {
   transform: scale(0.98);
 }
 
@@ -259,6 +259,23 @@
 .addBtn.isAdded {
   background: var(--forest);
   color: var(--cream);
+}
+
+.addBtn.isSoldOut,
+.addBtn.isSoldOut:hover,
+.addBtn.isSoldOut:focus,
+.addBtn.isSoldOut:active,
+.addBtn.isSoldOut:disabled {
+  background: #e4e2dc;
+  color: #5a5a56;
+  border: 1px solid #c5c3bd;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.addBtn.isSoldOut:focus-visible {
+  outline: 1px solid #5a5a56;
+  outline-offset: 3px;
 }
 
 .nav {
