@@ -165,7 +165,12 @@ function CarouselSectionCard({ p }: { p: CarouselProduct }) {
           type="button"
           onClick={canAddToCart ? handleAddToCart : undefined}
           disabled={!canAddToCart || addingToCart || cartLoading}
-          className="w-full rounded-full bg-[var(--mobile-cta)] py-2.5 text-sm font-bold text-white transition hover:bg-[var(--mobile-cta-hover)] disabled:cursor-not-allowed disabled:opacity-50 lg:bg-black lg:hover:bg-gray-800"
+          aria-disabled={!canAddToCart || addingToCart || cartLoading ? true : undefined}
+          className={
+            soldOut
+              ? "btn-sold-out rounded-full py-2.5 text-sm font-bold"
+              : "w-full rounded-full bg-[var(--mobile-cta)] py-2.5 text-sm font-bold text-white transition hover:bg-[var(--mobile-cta-hover)] disabled:cursor-not-allowed disabled:opacity-50 lg:bg-black lg:hover:bg-gray-800"
+          }
         >
           {soldOut
             ? t("product.soldOut")

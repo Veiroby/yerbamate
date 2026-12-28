@@ -17,6 +17,10 @@
   --border-section: #d7d9cd;
   --border-dark-link: #aab69d;
   --border-dark: #586b58;
+  /* Warm stone sold-out CTA: distinct from terracotta / outline, WCAG AA on cream. */
+  --sold-out-bg: #e4e2dc;
+  --sold-out-text: #5a5a56;
+  --sold-out-border: #c5c3bd;
 
   --background: var(--cream);
   --foreground: var(--forest);
@@ -195,6 +199,32 @@ textarea:focus-visible {
   cursor: not-allowed;
 }
 
+.btn-sold-out {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 48px;
+  padding: 12px 18px;
+  border: 1px solid var(--sold-out-border);
+  border-radius: 0;
+  background: var(--sold-out-bg);
+  color: var(--sold-out-text);
+  font-size: 13px;
+  line-height: 1.5;
+  cursor: not-allowed;
+}
+.btn-sold-out:hover,
+.btn-sold-out:focus,
+.btn-sold-out:active,
+.btn-sold-out:focus-visible {
+  background: var(--sold-out-bg);
+  color: var(--sold-out-text);
+  border-color: var(--sold-out-border);
+  outline: none;
+}
+
 .qty-stepper {
   display: flex;
   align-items: center;
@@ -322,6 +352,7 @@ textarea:focus-visible {
   .store-link,
   .btn-primary,
   .btn-outline,
+  .btn-sold-out,
   .field {
     transition: none;
   }

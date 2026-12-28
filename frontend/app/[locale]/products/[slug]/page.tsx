@@ -391,7 +391,20 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 price={product.isPreorder ? (preorderPrice ?? payPrice) : payPrice}
                 currency={product.currency}
               />
-            ) : null}
+            ) : (
+              <button
+                type="button"
+                disabled
+                aria-disabled="true"
+                className="btn-sold-out h-[52px] min-h-[52px] text-[14px]"
+              >
+                {product.isPreorder
+                  ? preorderEnded
+                    ? t("preorder.ended")
+                    : t("preorder.priceSoon")
+                  : t("product.soldOut")}
+              </button>
+            )}
 
             <p className="text-[12px] text-muted">{t("design.shippingNote")}</p>
             <p className="text-[12px] text-muted">{t("product.shipsIn12Days")}</p>

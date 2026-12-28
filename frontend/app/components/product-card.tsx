@@ -73,7 +73,7 @@ export function ProductCard({ product, image = "card" }: Props) {
   const zoom = (product as { zoom?: number }).zoom;
 
   return (
-    <article className={`flex flex-col gap-3.5 ${soldOut ? "opacity-70" : ""}`}>
+    <article className={`flex h-full flex-col gap-3.5 ${soldOut ? "opacity-70" : ""}`}>
       <Link href={soldOut ? "#" : productHref} className={soldOut ? "pointer-events-none" : ""} aria-label={t("product.viewProduct")}>
         <div className={`relative w-full overflow-hidden bg-sage ${aspect}`}>
           {product.imageUrl ? (
@@ -130,14 +130,23 @@ export function ProductCard({ product, image = "card" }: Props) {
         </p>
       </div>
 
-      {!soldOut ? (
-        <button type="button" onClick={handleAddToCart} disabled={addingToCart || isLoading} className="btn-outline text-[14px] lg:text-[13px]">
+      {soldOut ? (
+        <button
+          type="button"
+          disabled
+          aria-disabled="true"
+          className="btn-sold-out mt-auto text-[14px] lg:text-[13px]"
+        >
+          {t("product.soldOut")}
+        </button>
+      ) : (
+        <button type="button" onClick={handleAddToCart} disabled={addingToCart || isLoading} className="btn-outline mt-auto text-[14px] lg:text-[13px]">
           <span {...contentAttrs("home.card.add", "design.addToBag", translations["design.addToBag"] ?? t("design.addToBag"))}>
             {addingToCart ? t("cart.adding") : t("design.addToBag")}
           </span>
           <span className="text-[20px] leading-none" aria-hidden>+</span>
         </button>
-      ) : null}
+      )}
     </article>
   );
 }

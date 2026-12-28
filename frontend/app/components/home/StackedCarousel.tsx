@@ -428,10 +428,11 @@ export default function StackedCarousel({
                 <div className={styles.cardFooter}>
                   <div className={styles.price}>{priceOf(product)}</div>
                   <button
-                    className={`${styles.addBtn} ${added ? styles.isAdded : ""}`}
+                    className={`${styles.addBtn} ${added ? styles.isAdded : ""} ${soldOut ? styles.isSoldOut : ""}`}
                     type="button"
                     tabIndex={isActive ? 0 : -1}
                     disabled={added || soldOut || pendingIds.has(product.id)}
+                    aria-disabled={soldOut || added || pendingIds.has(product.id) ? true : undefined}
                     onPointerDown={(event) => event.stopPropagation()}
                     onClick={(event) => {
                       event.preventDefault();
