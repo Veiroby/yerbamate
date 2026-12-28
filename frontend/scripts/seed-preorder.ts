@@ -25,7 +25,10 @@ async function main() {
       shippingEstimateEn: DEFAULT_SHIPPING_ESTIMATE.en,
       hideAfterEnd: false,
     },
-    update: {},
+    update: {
+      shippingEstimateLv: DEFAULT_SHIPPING_ESTIMATE.lv,
+      shippingEstimateEn: DEFAULT_SHIPPING_ESTIMATE.en,
+    },
   });
 
   const products = preorderCatalog();

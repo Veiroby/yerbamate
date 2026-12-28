@@ -11,9 +11,19 @@ type AddToCartFormProps = {
   quantityLeft: number;
   price: number;
   currency: string;
+  addLabel?: string;
+  hideStockHint?: boolean;
 };
 
-export function AddToCartForm({ productId, productName, quantityLeft, price, currency }: AddToCartFormProps) {
+export function AddToCartForm({
+  productId,
+  productName,
+  quantityLeft,
+  price,
+  currency,
+  addLabel,
+  hideStockHint = false,
+}: AddToCartFormProps) {
   const { addToCart, isLoading } = useCart();
   const { t } = useTranslation();
   const [quantity, setQuantity] = useState(1);
@@ -76,7 +86,7 @@ export function AddToCartForm({ productId, productName, quantityLeft, price, cur
             disabled={addingToCart || isLoading}
             className="btn-primary h-[52px] min-h-[52px] flex-1 justify-between px-[18px] py-0"
           >
-            <span>{addingToCart ? t("product.adding") : t("design.addToBag")}</span>
+            <span>{addingToCart ? t("product.adding") : addLabel || t("design.addToBag")}</span>
             <span>{formatMoney(price * clampedQty, currency)}</span>
           </button>
         </div>
@@ -98,7 +108,9 @@ export function AddToCartForm({ productId, productName, quantityLeft, price, cur
         <div className="flex items-center justify-between gap-4">
           <div>
             <p className="text-[16px] text-forest">{formatMoney(price, currency)}</p>
-            <p className="text-[12px] text-muted">{t("product.onlyLeftInStock", { count: quantityLeft })}</p>
+            {hideStockHint ? null : (
+              <p className="text-[12px] text-muted">{t("product.onlyLeftInStock", { count: quantityLeft })}</p>
+            )}
           </div>
           <button
             type="button"
@@ -106,7 +118,7 @@ export function AddToCartForm({ productId, productName, quantityLeft, price, cur
             disabled={addingToCart || isLoading}
             className="btn-primary max-w-[200px] flex-1 py-3"
           >
-            {addingToCart ? "…" : t("design.addToBag")}
+            {addingToCart ? "…" : addLabel || t("design.addToBag")}
           </button>
         </div>
       </div>

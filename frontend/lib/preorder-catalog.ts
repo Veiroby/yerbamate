@@ -1,4 +1,5 @@
 import catalog from "../data/preorder-products.json";
+import { withPreorderStorefrontCopy } from "./preorder-pricing";
 
 export type PreorderLang = "lv" | "en";
 export type PreorderKind = "gourd" | "bombilla";
@@ -83,9 +84,14 @@ export const BROWN_LABEL_SLUGS = [
 export function normalizeCatalogProduct(product: CatalogProduct): CatalogProduct {
   const steel = PICO_LORO_STEEL[product.id];
   const priceEUR = APPROVED_PREORDER_EUR[product.id] ?? product.priceEUR;
+  const description = steel?.description ?? product.description;
   return {
     ...product,
-    ...(steel ? { description: steel.description, material: steel.material } : {}),
+    ...(steel ? { material: steel.material } : {}),
+    description: {
+      lv: withPreorderStorefrontCopy(description.lv, "lv", product.soldAs),
+      en: withPreorderStorefrontCopy(description.en, "en", product.soldAs),
+    },
     priceEUR,
   };
 }
