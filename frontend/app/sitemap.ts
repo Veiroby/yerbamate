@@ -1,6 +1,9 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/db";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 const baseUrl = "https://www.yerbatea.lv";
 const locales = ["lv", "en"] as const;
 
