@@ -12,6 +12,8 @@ type ShippingAddress = {
   phone?: string;
   dpdPickupPointId?: string;
   dpdPickupPointName?: string;
+  shippingMethodId?: string;
+  smartpostiPickupPointId?: string;
 };
 
 export type DpdLabelResult =
@@ -136,6 +138,16 @@ export async function getOrCreateDpdLabelForOrder(
   const shippingAddress = order.shippingAddress as ShippingAddress | null;
   if (!shippingAddress) {
     return { ok: false, error: "Order has no shipping address", status: 400 };
+  }
+  if (
+    shippingAddress.smartpostiPickupPointId ||
+    shippingAddress.shippingMethodId?.startsWith("smartposti-")
+  ) {
+    return {
+      ok: false,
+      error: "This order uses SmartPosti shipping. Create a SmartPosti label instead of a DPD label.",
+      status: 400,
+    };
   }
 
   const totalWeight = order.items.reduce((sum, item) => sum + item.quantity * 0.5, 0);
