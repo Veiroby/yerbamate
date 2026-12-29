@@ -3,6 +3,7 @@ import {
   smartPostiNumericPostalCode,
   smartPostiProductCodeForMethod,
 } from "./smartposti";
+import { smartPostiPupCode } from "./shipping/smartposti-pickup";
 import {
   SMARTPOSTI_EXPRESS_METHOD_ID,
   SMARTPOSTI_HOME_METHOD_ID,
@@ -30,5 +31,15 @@ describe("smartPostiNumericPostalCode", () => {
 
   it("keeps a numeric code", () => {
     expect(smartPostiNumericPostalCode("1039")).toBe("1039");
+  });
+});
+
+describe("smartPostiPupCode", () => {
+  it("builds the 9-digit Posti pupCode from a Latvian locker", () => {
+    expect(smartPostiPupCode("1039", "3202")).toBe("010393202");
+  });
+
+  it("keeps a 5-digit postal code", () => {
+    expect(smartPostiPupCode("40525", "3201")).toBe("405253201");
   });
 });

@@ -6,6 +6,7 @@ import {
   smartPostiProductCodeForMethod,
 } from "@/lib/smartposti";
 import { isSmartPostiMethodId } from "@/lib/shipping/smartposti-constants";
+import { resolveSmartPostiShipmentPickupPointId } from "@/lib/shipping/smartposti-pickup";
 
 type ShippingAddress = {
   name?: string;
@@ -70,12 +71,28 @@ export async function getOrCreateSmartPostiLabelForOrder(
     return { ok: false, error: "This order is not a SmartPosti shipment", status: 400 };
   }
 
+  let pickupPointId = address.smartpostiPickupPointId?.trim() || "";
+  if (pickupPointId) {
+    const resolved = await resolveSmartPostiShipmentPickupPointId(
+      address.country ?? "LV",
+      pickupPointId,
+    );
+    if (!resolved) {
+      return {
+        ok: false,
+        error: "SmartPosti pickup point could not be matched to a Posti pupCode",
+        status: 502,
+      };
+    }
+    pickupPointId = resolved;
+  }
+
   const created = await createSmartPostiShipment({
     orderNumber: order.orderNumber,
     productCode: smartPostiProductCodeForMethod(address.shippingMethodId),
     weightKg: address.smartpostiWeightKg ?? 0.5,
     parcels: address.smartpostiParcelCount ?? 1,
-    pickupPointId: address.smartpostiPickupPointId,
+    pickupPointId: pickupPointId || undefined,
     recipient: {
       name: address.name ?? "Customer",
       address: address.line1 ?? "",
