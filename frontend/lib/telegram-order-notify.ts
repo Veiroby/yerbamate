@@ -16,8 +16,16 @@ export type TelegramOrderNotifyInput = {
     city?: string | null;
     dpdPickupPointName?: string | null;
     smartpostiPickupPointName?: string | null;
+    shippingMethodId?: string | null;
   } | null;
 };
+
+function isSmartPostiNotify(order: TelegramOrderNotifyInput): boolean {
+  const ship = order.shipping;
+  return Boolean(
+    ship?.smartpostiPickupPointName || ship?.shippingMethodId?.startsWith("smartposti-"),
+  );
+}
 
 function formatMessage(order: TelegramOrderNotifyInput): string {
   const ship = order.shipping;
@@ -41,17 +49,19 @@ function formatMessage(order: TelegramOrderNotifyInput): string {
   if (itemLines.length) {
     lines.push("", ...itemLines);
   }
-  lines.push("", `_Tap the button below to generate the DPD label and mark shipped._`);
+  const carrier = isSmartPostiNotify(order) ? "SmartPosti" : "DPD";
+  lines.push("", `_Tap the button below to generate the ${carrier} label and mark shipped._`);
   return lines.join("\n");
 }
 
-function shipButton(orderNumber: string) {
+function shipButton(order: TelegramOrderNotifyInput) {
+  const carrier = isSmartPostiNotify(order) ? "SmartPosti" : "DPD";
   return {
     inline_keyboard: [
       [
         {
-          text: "📦 DPD label + mark shipped",
-          callback_data: `ym|ship|${orderNumber}`.slice(0, 64),
+          text: `📦 ${carrier} label + mark shipped`,
+          callback_data: `ym|ship|${order.orderNumber}`.slice(0, 64),
         },
       ],
     ],
@@ -88,7 +98,7 @@ export async function notifyTelegramNewOrder(
             text,
             parse_mode: "Markdown",
             disable_web_page_preview: true,
-            reply_markup: shipButton(order.orderNumber),
+            reply_markup: shipButton(order),
           }),
         },
       );

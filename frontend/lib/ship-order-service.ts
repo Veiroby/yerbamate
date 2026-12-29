@@ -1,13 +1,39 @@
 import { prisma } from "@/lib/db";
 import { writeAuditLog } from "@/lib/admin-audit";
 import { getOrCreateDpdLabelForOrder, type DpdLabelResult } from "@/lib/dpd-label-service";
+import {
+  getOrCreateSmartPostiLabelForOrder,
+  type SmartPostiLabelResult,
+} from "@/lib/smartposti-label-service";
+import { isSmartPostiMethodId } from "@/lib/shipping/smartposti-constants";
 import { isEmailConfigured, sendOrderShippedEmail } from "@/lib/email";
 import { deductInventoryForFulfilledOrder } from "@/lib/shelf-stock";
 import { syncOrderToAdmin } from "@/lib/sync-admin-order";
 
+type LabelSuccess = {
+  ok: true;
+  message: string;
+  shipmentId: string | null;
+  trackingNumber: string | null;
+  labelPdf: string | null;
+};
+
 export type ShipOrderResult =
-  | (Extract<DpdLabelResult, { ok: true }> & { status: string; alreadyShipped: boolean })
-  | DpdLabelResult;
+  | (LabelSuccess & { status: string; alreadyShipped: boolean })
+  | Extract<DpdLabelResult, { ok: false }>
+  | Extract<SmartPostiLabelResult, { ok: false }>;
+
+type ShippingAddress = {
+  shippingMethodId?: string;
+  smartpostiPickupPointId?: string;
+};
+
+function isSmartPostiOrder(address: ShippingAddress | null): boolean {
+  if (!address) return false;
+  return Boolean(
+    address.smartpostiPickupPointId || isSmartPostiMethodId(address.shippingMethodId),
+  );
+}
 
 export async function shipOrderWithDpdLabel(
   orderId: string,
@@ -15,13 +41,16 @@ export async function shipOrderWithDpdLabel(
 ): Promise<ShipOrderResult> {
   const existing = await prisma.order.findUnique({
     where: { id: orderId },
-    select: { status: true, shippedEmailSentAt: true },
+    select: { status: true, shippedEmailSentAt: true, shippingAddress: true },
   });
   if (!existing) {
     return { ok: false, error: "Order not found", status: 404 };
   }
 
-  const labelResult = await getOrCreateDpdLabelForOrder(orderId, actorId);
+  const address = (existing.shippingAddress ?? null) as ShippingAddress | null;
+  const labelResult = isSmartPostiOrder(address)
+    ? await getOrCreateSmartPostiLabelForOrder(orderId, actorId)
+    : await getOrCreateDpdLabelForOrder(orderId, actorId);
   if (!labelResult.ok) {
     return labelResult;
   }
@@ -71,8 +100,11 @@ export async function shipOrderWithDpdLabel(
         dpdTrackingNumber: updated.dpdTrackingNumber,
         locale: updated.locale,
         hasAccount: Boolean(updated.userId),
-        carrier: updated.carrier ?? "dpd",
-        trackingNumber: updated.trackingNumber ?? updated.dpdTrackingNumber,
+        carrier: updated.carrier ?? (isSmartPostiOrder(address) ? "smartposti" : "dpd"),
+        trackingNumber:
+          updated.trackingNumber ??
+          updated.smartpostiTrackingNumber ??
+          updated.dpdTrackingNumber,
         trackingUrl: updated.trackingUrl,
         companyName: updated.companyName ?? undefined,
       });

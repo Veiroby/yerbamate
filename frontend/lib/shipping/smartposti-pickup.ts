@@ -17,7 +17,21 @@ export type SmartPostiPickupPoint = {
   city: string;
   postalCode: string;
   country: string;
+  routingCode?: string;
+  pupCode?: string;
 };
+
+/**
+ * Nextshipping pickup_point_id is the Posti pupCode: postal code padded to
+ * 5 digits plus the 4-digit routing/service code. SmartPosti place_id values
+ * such as 01008680 are a different identifier and Nextshipping rejects them.
+ */
+export function smartPostiPupCode(postalCode: string, routingCode: string): string {
+  const postal = postalCode.replace(/\D/g, "");
+  const routing = routingCode.replace(/\D/g, "");
+  if (!postal || !routing) return "";
+  return `${postal.padStart(5, "0")}${routing.padStart(4, "0")}`;
+}
 
 const TOKEN_URL = "https://gateway-auth.posti.fi/api/v1/token";
 const PICKUP_API_BASE = "https://gateway.posti.fi/2025-04";
@@ -102,6 +116,8 @@ function normalizePostiPoint(raw: unknown, fallbackCountry: string): SmartPostiP
   const city = pickString(address?.city, address?.municipality, row.city, row.municipality);
   const postalCode = pickString(address?.postcode, address?.postalCode, row.postcode, row.postalCode, row.postalcode);
   const country = pickString(address?.countryCode, row.countryCode, row.country, fallbackCountry).toUpperCase();
+  const routingCode = pickString(row.routingServiceCode, row.routingcode, row.routingCode);
+  const pupCode = pickString(row.pupCode, row.pickupPointId) || smartPostiPupCode(postalCode, routingCode);
   if (!id || !name) return null;
   return {
     id,
@@ -110,6 +126,8 @@ function normalizePostiPoint(raw: unknown, fallbackCountry: string): SmartPostiP
     city,
     postalCode,
     country: country || fallbackCountry,
+    routingCode: routingCode || undefined,
+    pupCode: pupCode || undefined,
   };
 }
 
@@ -192,13 +210,17 @@ function parsePublicPlacesXml(xml: string, country: string): SmartPostiPickupPoi
     const id = xmlTag(item, "place_id");
     const name = xmlTag(item, "name");
     if (!id || !name) continue;
+    const postalCode = xmlTag(item, "postalcode");
+    const routingCode = xmlTag(item, "routingcode");
     points.push({
       id,
       name,
       address: xmlTag(item, "address"),
       city: xmlTag(item, "city"),
-      postalCode: xmlTag(item, "postalcode"),
+      postalCode,
       country: (xmlTag(item, "country") || country).toUpperCase(),
+      routingCode: routingCode || undefined,
+      pupCode: smartPostiPupCode(postalCode, routingCode) || undefined,
     });
   }
   return points;
@@ -288,7 +310,22 @@ export async function resolveSmartPostiPickupPointById(
 ): Promise<SmartPostiPickupPoint | null> {
   if (!id?.trim()) return null;
   const { pickupPoints } = await getSmartPostiPickupPoints(country);
-  return pickupPoints.find((point) => point.id === id) ?? null;
+  return (
+    pickupPoints.find((point) => point.id === id || point.pupCode === id) ?? null
+  );
+}
+
+/** Convert a stored checkout locker id into the Nextshipping pickup_point_id. */
+export async function resolveSmartPostiShipmentPickupPointId(
+  country: string,
+  storedId: string,
+): Promise<string | null> {
+  const id = storedId.trim();
+  if (!id) return null;
+  const point = await resolveSmartPostiPickupPointById(country, id);
+  if (point?.pupCode) return point.pupCode;
+  if (/^\d{9}$/.test(id)) return id;
+  return null;
 }
 
 export { SMARTPOSTI_BALTIC_FI_COUNTRIES };

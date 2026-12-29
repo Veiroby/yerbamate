@@ -1,12 +1,14 @@
 /**
- * SmartPosti Nextshipping / Prinetti shipment client.
+ * SmartPosti Nextshipping shipment client.
  * Credentials come only from environment variables.
  *
  * SMARTPOSTI_CONTRACT_NUMBER, SMARTPOSTI_USERNAME, SMARTPOSTI_PASSWORD
  * Optional: SMARTPOSTI_FUEL_SURCHARGE, POSTI_CLIENT_ID, POSTI_CLIENT_SECRET
+ *
+ * Nextshipping authenticates with an OAuth access token in Routing.Token.
+ * Username/password are the Posti OAuth client credentials.
  */
 
-import { createHash } from "node:crypto";
 import {
   SMARTPOSTI_EXPRESS_METHOD_ID,
   SMARTPOSTI_HOME_METHOD_ID,
@@ -15,6 +17,9 @@ import {
 import { buildCarrierTrackingUrl } from "@/lib/tracking-links";
 
 const NEXTSHIPPING_BASE = "https://nextshipping.posti.fi";
+const OAUTH_TOKEN_URL = "https://oauth2.posti.com/oauth/token?grant_type=client_credentials";
+const TRACKING_BASE = "https://api.posti.fi/tracking/7/shipments/trackingnumber";
+const TOKEN_TTL_MS = 50 * 60 * 1000;
 
 export type SmartPostiCredentials = {
   contractNumber: string;
@@ -54,6 +59,9 @@ export type SmartPostiTrackingResult =
   | { ok: true; trackingNumber: string; trackingUrl: string | null; raw?: string }
   | { ok: false; error: string };
 
+type CachedToken = { token: string; expiresAt: number };
+let cachedToken: CachedToken | null = null;
+
 export function getSmartPostiCredentials(): SmartPostiCredentials | null {
   const contractNumber = process.env.SMARTPOSTI_CONTRACT_NUMBER?.trim() ?? "";
   const username = process.env.SMARTPOSTI_USERNAME?.trim() ?? "";
@@ -62,17 +70,24 @@ export function getSmartPostiCredentials(): SmartPostiCredentials | null {
   return { contractNumber, username, password };
 }
 
+/** Official SmartPosti/Posti product codes for Baltic shipments. */
 export function smartPostiProductCodeForMethod(methodId: string | null | undefined): string {
   if (methodId === SMARTPOSTI_HOME_METHOD_ID) {
-    return process.env.SMARTPOSTI_PRODUCT_HOME?.trim() || "2103";
+    return process.env.SMARTPOSTI_PRODUCT_HOME?.trim() || "2104";
   }
   if (methodId === SMARTPOSTI_EXPRESS_METHOD_ID) {
-    return process.env.SMARTPOSTI_PRODUCT_EXPRESS?.trim() || "70010";
+    return process.env.SMARTPOSTI_PRODUCT_EXPRESS?.trim() || "2317";
   }
   if (methodId === SMARTPOSTI_POSTAL_METHOD_ID) {
-    return process.env.SMARTPOSTI_PRODUCT_POSTAL?.trim() || "2711";
+    return process.env.SMARTPOSTI_PRODUCT_POSTAL?.trim() || "2103";
   }
-  return process.env.SMARTPOSTI_PRODUCT_POSTAL?.trim() || "2711";
+  return process.env.SMARTPOSTI_PRODUCT_POSTAL?.trim() || "2103";
+}
+
+export function smartPostiNumericPostalCode(value: string): string {
+  const trimmed = value.trim();
+  const match = trimmed.match(/(\d{4,5})\s*$/);
+  return match?.[1] ?? trimmed.replace(/^[A-Za-z]{2}-/, "");
 }
 
 function xmlEscape(value: string): string {
@@ -89,10 +104,6 @@ function routingStamp(): { id: string; time: string } {
   const pad = (n: number) => String(n).padStart(2, "0");
   const time = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}`;
   return { id: String(Date.now()), time };
-}
-
-function routingKey(account: string, id: string, secret: string): string {
-  return createHash("md5").update(`${account}${id}${secret}`).digest("hex");
 }
 
 function xmlTag(xml: string, tag: string): string {
@@ -114,19 +125,61 @@ function xmlTags(xml: string, tag: string): string[] {
 const SENDER = {
   name: "SIA YerbaTea",
   address: "Stabu iela 53",
-  postalCode: "LV-1011",
+  postalCode: "1011",
   city: "Riga",
   country: "LV",
   phone: "+37127552577",
   email: "orders@yerbatea.lv",
 };
 
+async function getAccessToken(creds: SmartPostiCredentials): Promise<string> {
+  if (cachedToken && cachedToken.expiresAt > Date.now()) {
+    return cachedToken.token;
+  }
+
+  const basic = Buffer.from(`${creds.username}:${creds.password}`).toString("base64");
+  const response = await fetch(OAUTH_TOKEN_URL, {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      Authorization: `Basic ${basic}`,
+    },
+  });
+  const payload = (await response.json().catch(() => ({}))) as {
+    access_token?: string;
+    expires_in?: number;
+    error?: string;
+    error_description?: string;
+  };
+  const token = payload.access_token?.trim() ?? "";
+  if (!response.ok || !token) {
+    throw new Error(
+      payload.error_description || payload.error || `SmartPosti OAuth failed (${response.status})`,
+    );
+  }
+  const expiresInMs =
+    typeof payload.expires_in === "number" && payload.expires_in > 60
+      ? Math.min(TOKEN_TTL_MS, (payload.expires_in - 60) * 1000)
+      : TOKEN_TTL_MS;
+  cachedToken = { token, expiresAt: Date.now() + expiresInMs };
+  return token;
+}
+
+function routingXml(token: string): string {
+  const { id, time } = routingStamp();
+  return `  <ROUTING>
+    <Routing.Token>${xmlEscape(token)}</Routing.Token>
+    <Routing.Id>${id}</Routing.Id>
+    <Routing.Name>YerbaTea</Routing.Name>
+    <Routing.Time>${time}</Routing.Time>
+  </ROUTING>`;
+}
+
 function buildCreateShipmentXml(
+  token: string,
   creds: SmartPostiCredentials,
   request: SmartPostiShipmentRequest,
 ): string {
-  const { id, time } = routingStamp();
-  const key = routingKey(creds.username, id, creds.password);
   const parcels = Math.max(1, request.parcels);
   const perParcel = Math.max(0.1, request.weightKg / parcels);
   const pickupXml = request.pickupPointId
@@ -138,7 +191,7 @@ function buildCreateShipmentXml(
   const parcelXml = Array.from({ length: parcels }, (_, index) => {
     return `<Consignment.Parcel>
         <Parcel.Packagetype>PC</Parcel.Packagetype>
-        <Parcel.Weight>${perParcel.toFixed(3)}</Parcel.Weight>
+        <Parcel.Weight unit="kg">${perParcel.toFixed(3)}</Parcel.Weight>
         <Parcel.Volume>0.01</Parcel.Volume>
         <Parcel.Contents>${xmlEscape(request.contents ?? `YerbaTea ${request.orderNumber} ${index + 1}/${parcels}`)}</Parcel.Contents>
       </Consignment.Parcel>`;
@@ -146,13 +199,7 @@ function buildCreateShipmentXml(
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <eChannel>
-  <ROUTING>
-    <Routing.Account>${xmlEscape(creds.username)}</Routing.Account>
-    <Routing.Key>${key}</Routing.Key>
-    <Routing.Id>${id}</Routing.Id>
-    <Routing.Name>YerbaTea</Routing.Name>
-    <Routing.Time>${time}</Routing.Time>
-  </ROUTING>
+${routingXml(token)}
   <Shipment>
     <Shipment.Sender>
       <Sender.Contractid>${xmlEscape(creds.contractNumber)}</Sender.Contractid>
@@ -166,7 +213,7 @@ function buildCreateShipmentXml(
     <Shipment.Recipient>
       <Recipient.Name1>${xmlEscape(request.recipient.name)}</Recipient.Name1>
       <Recipient.Addr1>${xmlEscape(request.recipient.address)}</Recipient.Addr1>
-      <Recipient.Postcode>${xmlEscape(request.recipient.postalCode)}</Recipient.Postcode>
+      <Recipient.Postcode>${xmlEscape(smartPostiNumericPostalCode(request.recipient.postalCode))}</Recipient.Postcode>
       <Recipient.City>${xmlEscape(request.recipient.city)}</Recipient.City>
       <Recipient.Country>${xmlEscape(request.recipient.country)}</Recipient.Country>
       <Recipient.Phone>${xmlEscape(request.recipient.phone ?? "")}</Recipient.Phone>
@@ -182,22 +229,10 @@ function buildCreateShipmentXml(
 </eChannel>`;
 }
 
-function buildLabelXml(
-  creds: SmartPostiCredentials,
-  reference: string,
-  trackingCode: string,
-): string {
-  const { id, time } = routingStamp();
-  const key = routingKey(creds.username, id, creds.password);
+function buildLabelXml(token: string, reference: string, trackingCode: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <eChannel>
-  <ROUTING>
-    <Routing.Account>${xmlEscape(creds.username)}</Routing.Account>
-    <Routing.Key>${key}</Routing.Key>
-    <Routing.Id>${id}</Routing.Id>
-    <Routing.Name>YerbaTea</Routing.Name>
-    <Routing.Time>${time}</Routing.Time>
-  </ROUTING>
+${routingXml(token)}
   <PrintLabel combine="true" responseFormat="inline">
     <Reference>${xmlEscape(reference)}</Reference>
     <TrackingCode>${xmlEscape(trackingCode)}</TrackingCode>
@@ -208,11 +243,14 @@ function buildLabelXml(
 async function postXml(path: string, xml: string): Promise<string> {
   const response = await fetch(`${NEXTSHIPPING_BASE}${path}`, {
     method: "POST",
-    headers: { "Content-Type": "text/xml; charset=UTF-8" },
+    headers: {
+      "Content-Type": "text/xml; charset=UTF-8",
+      Accept: "application/xml",
+    },
     body: xml,
   });
   const text = await response.text();
-  if (!response.ok) {
+  if (!response.ok && !text.includes("<Response")) {
     throw new Error(`Nextshipping ${path} failed (${response.status})`);
   }
   return text;
@@ -224,7 +262,8 @@ export async function fetchSmartPostiLabel(
 ): Promise<string | null> {
   const creds = getSmartPostiCredentials();
   if (!creds) return null;
-  const xml = await postXml("/prinetti/get-shipping-label", buildLabelXml(creds, reference, trackingCode));
+  const token = await getAccessToken(creds);
+  const xml = await postXml("/prinetti/get-shipping-label", buildLabelXml(token, reference, trackingCode));
   const status = xmlTag(xml, "response.status");
   if (status && status !== "0") return null;
   const file = xmlTag(xml, "response.file");
@@ -244,7 +283,8 @@ export async function createSmartPostiShipment(
   }
 
   try {
-    const xml = await postXml("/prinetti/create-shipment", buildCreateShipmentXml(creds, request));
+    const token = await getAccessToken(creds);
+    const xml = await postXml("/prinetti/create-shipment", buildCreateShipmentXml(token, creds, request));
     const status = xmlTag(xml, "response.status");
     const message = xmlTag(xml, "response.message") || "SmartPosti shipment failed";
     if (status && status !== "0") {
@@ -283,21 +323,14 @@ export async function trackSmartPostiShipment(
   }
 
   try {
-    const { id, time } = routingStamp();
-    const key = routingKey(creds.username, id, creds.password);
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<eChannel>
-  <ROUTING>
-    <Routing.Account>${xmlEscape(creds.username)}</Routing.Account>
-    <Routing.Key>${key}</Routing.Key>
-    <Routing.Id>${id}</Routing.Id>
-    <Routing.Time>${time}</Routing.Time>
-  </ROUTING>
-  <Tracking>
-    <TrackingCode>${xmlEscape(number)}</TrackingCode>
-  </Tracking>
-</eChannel>`;
-    const raw = await postXml("/prinetti/tracking", xml).catch(() => "");
+    const token = await getAccessToken(creds);
+    const response = await fetch(`${TRACKING_BASE}/${encodeURIComponent(number)}`, {
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+    });
+    const raw = await response.text();
     return { ok: true, trackingNumber: number, trackingUrl, raw: raw || undefined };
   } catch {
     return { ok: true, trackingNumber: number, trackingUrl };

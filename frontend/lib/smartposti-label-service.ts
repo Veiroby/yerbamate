@@ -2,9 +2,11 @@ import { prisma } from "@/lib/db";
 import { writeAuditLog } from "@/lib/admin-audit";
 import {
   createSmartPostiShipment,
+  fetchSmartPostiLabel,
   smartPostiProductCodeForMethod,
 } from "@/lib/smartposti";
 import { isSmartPostiMethodId } from "@/lib/shipping/smartposti-constants";
+import { resolveSmartPostiShipmentPickupPointId } from "@/lib/shipping/smartposti-pickup";
 
 type ShippingAddress = {
   name?: string;
@@ -37,13 +39,30 @@ export async function getOrCreateSmartPostiLabelForOrder(
   });
   if (!order) return { ok: false, error: "Order not found", status: 404 };
 
-  if (order.smartpostiLabelPdf && order.smartpostiTrackingNumber) {
+  if (order.smartpostiTrackingNumber) {
+    let labelPdf = order.smartpostiLabelPdf;
+    if (!labelPdf && order.smartpostiShipmentId) {
+      try {
+        labelPdf = await fetchSmartPostiLabel(
+          order.smartpostiShipmentId,
+          order.smartpostiTrackingNumber,
+        );
+        if (labelPdf) {
+          await prisma.order.update({
+            where: { id: orderId },
+            data: { smartpostiLabelPdf: labelPdf, smartpostiLabelCreatedAt: new Date() },
+          });
+        }
+      } catch (error) {
+        console.error("[smartposti] existing label fetch failed", error);
+      }
+    }
     return {
       ok: true,
       message: "Existing SmartPosti label",
       shipmentId: order.smartpostiShipmentId,
       trackingNumber: order.smartpostiTrackingNumber,
-      labelPdf: order.smartpostiLabelPdf,
+      labelPdf,
     };
   }
 
@@ -52,12 +71,28 @@ export async function getOrCreateSmartPostiLabelForOrder(
     return { ok: false, error: "This order is not a SmartPosti shipment", status: 400 };
   }
 
+  let pickupPointId = address.smartpostiPickupPointId?.trim() || "";
+  if (pickupPointId) {
+    const resolved = await resolveSmartPostiShipmentPickupPointId(
+      address.country ?? "LV",
+      pickupPointId,
+    );
+    if (!resolved) {
+      return {
+        ok: false,
+        error: "SmartPosti pickup point could not be matched to a Posti pupCode",
+        status: 502,
+      };
+    }
+    pickupPointId = resolved;
+  }
+
   const created = await createSmartPostiShipment({
     orderNumber: order.orderNumber,
     productCode: smartPostiProductCodeForMethod(address.shippingMethodId),
     weightKg: address.smartpostiWeightKg ?? 0.5,
     parcels: address.smartpostiParcelCount ?? 1,
-    pickupPointId: address.smartpostiPickupPointId,
+    pickupPointId: pickupPointId || undefined,
     recipient: {
       name: address.name ?? "Customer",
       address: address.line1 ?? "",
